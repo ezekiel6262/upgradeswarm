@@ -80,3 +80,21 @@ export async function sourceDiff(dir: string, against = 'HEAD'): Promise<DiffInf
   }
   return { patch, files, added, removed };
 }
+
+export const TEST_FILE = /(^|\/)(test|tests|__tests__|spec)\/|\.(test|spec)\.[cm]?[jt]sx?$/;
+const ASSERTION = /\b(assert|expect|should|toBe|toEqual|strictEqual|deepEqual|ok\()/;
+
+/** Lines removed/added in test files that look like assertions: behaviour the agent changed. */
+export function assertionChanges(patch: string): string[] {
+  const out: string[] = [];
+  let file = '';
+  for (const line of patch.split('\n')) {
+    if (line.startsWith('+++ ')) {
+      file = line.replace(/^\+\+\+ (b\/)?/, '');
+      continue;
+    }
+    if (!TEST_FILE.test(file) || line.startsWith('---')) continue;
+    if ((line.startsWith('-') || line.startsWith('+')) && ASSERTION.test(line)) out.push(`${file}: ${line.slice(0, 1)} ${line.slice(1).trim()}`);
+  }
+  return out;
+}

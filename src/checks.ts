@@ -5,6 +5,13 @@ import { clip, exec } from './exec.js';
 export interface Check {
   name: string;
   cmd: string;
+  /** set from the baseline run, so a hung test suite fails fast instead of stalling a worker */
+  timeoutMs?: number;
+}
+
+/** 5x how long the check took on the untouched project, at least 60s. */
+export function adaptiveTimeout(baselineMs: number): number {
+  return Math.max(60_000, Math.round(baselineMs * 5));
 }
 
 export interface CheckResult {
@@ -37,9 +44,11 @@ export function detectChecks(dir: string): Check[] {
 export async function runChecks(dir: string, checks: Check[], timeoutMs = 600_000): Promise<ChecksOutcome> {
   const results: CheckResult[] = [];
   for (const c of checks) {
-    const r = await exec(c.cmd, { cwd: dir, timeoutMs });
+    const limit = c.timeoutMs ?? timeoutMs;
+    const r = await exec(c.cmd, { cwd: dir, timeoutMs: limit });
     const pass = r.code === 0 && !r.timedOut;
-    results.push({ name: c.name, cmd: c.cmd, pass, ms: r.ms, output: r.timedOut ? `${r.output}\n[timed out after ${timeoutMs}ms]` : r.output });
+    const hung = `\n[timed out after ${Math.round(limit / 1000)}s${c.timeoutMs ? ', 5x longer than on the untouched project' : ''}: the new version probably makes something hang]`;
+    results.push({ name: c.name, cmd: c.cmd, pass, ms: r.ms, output: r.timedOut ? `${r.output}${hung}` : r.output });
     if (!pass) {
       return { pass: false, results, failure: `$ ${c.cmd}  (exit ${r.code})\n${clip(results.at(-1)!.output, 9000)}` };
     }

@@ -3,11 +3,11 @@ import assert from 'node:assert';
 import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { bumpKind } from '../dist/semver.js';
+import { bumpKind, compareVersions } from '../dist/semver.js';
 import { clip } from '../dist/exec.js';
 import { usageFrom } from '../dist/report.js';
 import { findUsages } from '../dist/agent.js';
-import { detectChecks } from '../dist/checks.js';
+import { adaptiveTimeout, detectChecks } from '../dist/checks.js';
 import { Bus } from '../dist/events.js';
 
 test('bumpKind follows npm semantics, including 0.x', () => {
@@ -65,4 +65,34 @@ test('Bus replays history to late subscribers via history', () => {
   bus.emit('b');
   assert.deepEqual(bus.history.map((e) => e.type), ['a', 'b']);
   assert.deepEqual(seen, ['b']);
+});
+
+test('compareVersions orders releases, used to refuse downgrades', () => {
+  assert.equal(compareVersions('10.1.3', '12.0.0'), -1);
+  assert.equal(compareVersions('2.0.0', '1.9.9'), 1);
+  assert.equal(compareVersions('1.2.3', '1.2.3'), 0);
+});
+
+test('githubSlug parses ssh and https remotes', async () => {
+  const { githubSlug } = await import('../dist/swarm.js');
+  assert.equal(githubSlug('git@github.com:acme/api.git'), 'acme/api');
+  assert.equal(githubSlug('https://github.com/acme/api\n'), 'acme/api');
+  assert.equal(githubSlug('https://gitlab.com/acme/api'), undefined);
+});
+
+test('assertionChanges surfaces changed test expectations only', async () => {
+  const { assertionChanges } = await import('../dist/workspace.js');
+  const patch = [
+    '--- a/lib/request.js', '+++ b/lib/request.js', '-  assert(x)', '+  assert(y)',
+    '--- a/tests/unit/charset.test.js', '+++ b/tests/unit/charset.test.js',
+    "-      assert.strictEqual(req.charset, '')", "+      assert.strictEqual(req.charset, 'utf-8')", '+  const unrelated = 1',
+  ].join('\n');
+  const out = assertionChanges(patch);
+  assert.equal(out.length, 2);
+  assert.match(out[0], /^tests\/unit\/charset\.test\.js: - assert\.strictEqual/);
+});
+
+test('check timeouts adapt to the baseline run', () => {
+  assert.equal(adaptiveTimeout(200), 60_000);
+  assert.equal(adaptiveTimeout(30_000), 150_000);
 });

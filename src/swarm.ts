@@ -1,14 +1,14 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { runFixAgent } from './agent.js';
-import { detectChecks, runChecks, type Check } from './checks.js';
+import { adaptiveTimeout, detectChecks, runChecks, type Check } from './checks.js';
 import type { Bus } from './events.js';
 import { exec, q } from './exec.js';
 import { modelForAttempt, type LlmConfig } from './llm.js';
 import { mergeResults, type MergeOutcome, type Refixer } from './merge.js';
 import { renderReport } from './report.js';
 import { scan, type UpgradeTask } from './scan.js';
-import { cloneWorkspace, commitAll, installVersions, prepareBase, resetToHead, sourceDiff, type DiffInfo } from './workspace.js';
+import { assertionChanges, cloneWorkspace, commitAll, installVersions, prepareBase, resetToHead, sourceDiff, type DiffInfo } from './workspace.js';
 
 export interface RunOptions {
   repo: string;
@@ -16,9 +16,13 @@ export interface RunOptions {
   concurrency: number;
   attempts: number;
   maxSteps: number;
+  /** wall-clock limit per upgrade, in minutes */
+  taskTimeoutMin?: number;
   only?: string[];
   exclude?: string[];
   securityOnly?: boolean;
+  /** reject any fix that edits test files */
+  strictTests?: boolean;
   checks?: string[];
   dryRun?: boolean;
   apply?: boolean;
@@ -41,6 +45,8 @@ export interface TaskResult {
   ms: number;
   error?: string;
   legacyPeers?: boolean;
+  /** assertion lines the agent changed in tests: a behaviour change a human must approve */
+  assertionChanges?: string[];
 }
 
 export interface RunSummary {
@@ -103,7 +109,7 @@ export async function runSwarm(opts: RunOptions, runId = newRunId()): Promise<Ru
     bus.emit('baseline', { checks: perCheck.map((r) => ({ name: r.name, cmd: r.cmd, pass: r.pass, ms: r.ms })) });
     if (!green.length) throw new Error('All checks fail on the untouched project, so there is no safety net. Fix the baseline first.');
     if (green.length < checks.length) bus.emit('warn', { message: `Ignoring checks that already fail before any upgrade: ${checks.filter((c) => !green.includes(c)).map((c) => c.cmd).join(', ')}` });
-    checks = green;
+    checks = green.map((c) => ({ ...c, timeoutMs: adaptiveTimeout(perCheck.find((r) => r.cmd === c.cmd)?.ms ?? 60_000) }));
 
     // 2. Scan.
     bus.emit('phase', { phase: 'scan', detail: 'npm outdated + npm audit' });
@@ -173,6 +179,7 @@ export async function runSwarm(opts: RunOptions, runId = newRunId()): Promise<Ru
 async function runTask(task: UpgradeTask, base: string, runDir: string, checks: Check[], opts: RunOptions): Promise<TaskResult> {
   const { bus } = opts;
   const start = Date.now();
+  const deadline = start + (opts.taskTimeoutMin ?? 15) * 60_000;
   const dir = join(runDir, 'workers', task.id);
   mkdirSync(join(runDir, 'workers'), { recursive: true });
   const finish = (r: Omit<TaskResult, 'task' | 'ms'>): TaskResult => {
@@ -184,6 +191,7 @@ async function runTask(task: UpgradeTask, base: string, runDir: string, checks: 
       attempts: result.attempts,
       summary: result.summary,
       files: result.diff?.files ?? [],
+      assertionChanges: result.assertionChanges ?? [],
       added: result.diff?.added ?? 0,
       removed: result.diff?.removed ?? 0,
       models: result.models,
@@ -211,6 +219,10 @@ async function runTask(task: UpgradeTask, base: string, runDir: string, checks: 
     const models = new Set<string>();
     let notes = '';
     for (let attempt = 0; attempt < opts.attempts; attempt++) {
+      if (Date.now() > deadline) {
+        notes = notes || 'Hit the per-upgrade time limit.';
+        break;
+      }
       const model = modelForAttempt(opts.llm, attempt);
       bus.emit('task:update', { taskId: task.id, status: 'fixing', attempt: attempt + 1, model });
       if (attempt > 0) await resetToHead(dir);
@@ -225,6 +237,8 @@ async function runTask(task: UpgradeTask, base: string, runDir: string, checks: 
           attempt: attempt + 1,
           maxSteps: opts.maxSteps,
           previousNotes: notes || undefined,
+          deadline,
+          strictTests: opts.strictTests,
           llm: opts.llm,
           bus,
         });
@@ -234,7 +248,8 @@ async function runTask(task: UpgradeTask, base: string, runDir: string, checks: 
       r.models.forEach((m) => models.add(m));
       if (r.ok) {
         const diff = await sourceDiff(dir);
-        return finish({ status: 'green', kind: 'fixed', attempts: attempt + 1, summary: r.summary, diff, models: [...models], legacyPeers: install.legacyPeers });
+        const changed = assertionChanges(diff.patch);
+        return finish({ status: 'green', kind: 'fixed', attempts: attempt + 1, summary: r.summary, diff, models: [...models], legacyPeers: install.legacyPeers, assertionChanges: changed });
       }
       notes = r.summary;
       bus.emit('agent:attempt-failed', { taskId: task.id, attempt: attempt + 1, reason: r.summary });
@@ -245,27 +260,39 @@ async function runTask(task: UpgradeTask, base: string, runDir: string, checks: 
   }
 }
 
+/** "git@github.com:o/r.git" or "https://github.com/o/r" -> "o/r" */
+export function githubSlug(remoteUrl: string): string | undefined {
+  const m = /github\.com[:/]([^/\s]+)\/([^/\s]+?)(\.git)?\/?$/.exec(remoteUrl.trim());
+  return m ? `${m[1]}/${m[2]}` : undefined;
+}
+
 async function landBranch(repo: string, merge: MergeOutcome, runId: string, reportPath: string, pr: boolean, bus: Bus): Promise<{ branch?: string; prUrl?: string }> {
   if (!existsSync(join(repo, '.git'))) {
     bus.emit('warn', { message: `${repo} is not a git repository; the patch is at ${merge.patchPath}` });
     return {};
   }
-  const status = await exec('git status --porcelain', { cwd: repo });
+  // UpgradeSwarm's own run folder may live inside the repo; it does not count as a local change.
+  const status = await exec(`git status --porcelain -- . ${q(':!.upgradeswarm')}`, { cwd: repo });
   if (status.stdout.trim()) {
     bus.emit('warn', { message: 'Your working tree has uncommitted changes, so no branch was created. Apply the patch manually.' });
     return {};
   }
+  const baseBranch = (await exec('git rev-parse --abbrev-ref HEAD', { cwd: repo })).stdout.trim();
   const branch = `upgradeswarm/${runId}`;
   const hasLock = existsSync(join(repo, 'package-lock.json'));
+  // CI checkouts often have no git identity; commits keep UpgradeSwarm as author either way.
+  const hasIdentity = (await exec('git config user.email', { cwd: repo })).stdout.trim();
+  const env: Record<string, string> = hasIdentity ? {} : { GIT_COMMITTER_NAME: 'UpgradeSwarm', GIT_COMMITTER_EMAIL: 'swarm@upgradeswarm.dev' };
   const r = await exec(
     `git checkout -q -b ${q(branch)} && git am -q --3way ${hasLock ? '' : `--exclude=package-lock.json`} ${merge.mailboxes.map(q).join(' ')}`,
-    { cwd: repo },
+    { cwd: repo, env },
   );
   if (r.code !== 0) {
-    await exec('git am --abort', { cwd: repo });
+    await exec(`git am --abort; git checkout -q ${q(baseBranch)} && git branch -q -D ${q(branch)}`, { cwd: repo });
     bus.emit('warn', { message: `Could not apply commits to your repo: ${r.output.slice(-400)}` });
     return {};
   }
+  await exec(`git checkout -q ${q(baseBranch)}`, { cwd: repo });
   bus.emit('landed', { branch });
   if (!pr) return { branch };
   const push = await exec(`git push -u origin ${q(branch)}`, { cwd: repo, timeoutMs: 120_000 });
@@ -273,10 +300,19 @@ async function landBranch(repo: string, merge: MergeOutcome, runId: string, repo
     bus.emit('warn', { message: `git push failed: ${push.output.slice(-300)}` });
     return { branch };
   }
+  const slug = githubSlug((await exec('git remote get-url origin', { cwd: repo })).stdout);
+  if (!slug) {
+    bus.emit('warn', { message: `Pushed ${branch}, but origin is not a GitHub repo, so open the PR yourself.` });
+    return { branch };
+  }
   const title = `UpgradeSwarm: ${merge.merged.length} dependency upgrade${merge.merged.length === 1 ? '' : 's'}`;
-  const prRes = await exec(`gh pr create --title ${q(title)} --body-file ${q(reportPath)} --head ${q(branch)}`, { cwd: repo, timeoutMs: 120_000 });
+  // REST via gh api: works with a plain GITHUB_TOKEN in Actions and needs no GraphQL.
+  const prRes = await exec(
+    `gh api repos/${slug}/pulls -f title=${q(title)} -f head=${q(branch)} -f base=${q(baseBranch)} -F body=@${q(reportPath)} --jq .html_url`,
+    { cwd: repo, timeoutMs: 120_000 },
+  );
   const prUrl = /https:\/\/\S+/.exec(prRes.stdout)?.[0];
   if (prUrl) bus.emit('pr', { url: prUrl });
-  else bus.emit('warn', { message: `gh pr create failed: ${prRes.output.slice(-300)}` });
+  else bus.emit('warn', { message: `Opening the pull request failed: ${prRes.output.slice(-300)}` });
   return { branch, prUrl };
 }

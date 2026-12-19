@@ -60,7 +60,7 @@ Guardrails are enforced in code, not left to the prompt:
 - The installed version is verified, so an agent cannot "fix" an upgrade by downgrading it.
 - `node_modules`, `.git` and the lockfile are read-only to the agent, and paths cannot escape the workspace.
 - `run_command` refuses package installs, network tools, git and destructive commands.
-- Edits to test files are flagged for human review in the report.
+- If a fix changes what a test *expects*, which usually means the new version behaves differently, the report marks it **⚠️ changed test expectations** and shows the exact before and after assertions. `--strict-tests` rejects test edits outright.
 - Your repository is never modified unless you pass `--apply` or `--pr`, and then only on a new branch.
 
 ## Why Fireworks Nexus
@@ -106,6 +106,31 @@ Every run is recorded as `events.jsonl`, and you can replay it in the dashboard:
 node dist/cli.js replay .upgradeswarm/runs/<id>/events.jsonl --speed 4
 ```
 
+### As a GitHub Action (weekly upgrade PRs)
+
+Add your Nexus key as the repository secret `NEXUS_API_KEY`, then commit [`examples/upgradeswarm.yml`](examples/upgradeswarm.yml) to `.github/workflows/`:
+
+```yaml
+on:
+  schedule: [{ cron: "17 6 * * 1" }]   # Mondays
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ezekiel6262/upgradeswarm@main
+        with:
+          api-key: ${{ secrets.NEXUS_API_KEY }}
+          # security-only: true
+          # args: --exclude react,react-dom --strict-tests
+```
+
+Every Monday you get one pull request containing only upgrades that passed your checks together, with the report as its description and in the job summary. If your repository restricts Actions from opening PRs, enable it under **Settings → Actions → General → Workflow permissions**.
+
 ### Options
 
 | Flag | Default | |
@@ -113,8 +138,10 @@ node dist/cli.js replay .upgradeswarm/runs/<id>/events.jsonl --speed 4
 | `-c, --concurrency` | 4 | parallel workers |
 | `-a, --attempts` | 2 | fix attempts per upgrade, one per model in the ladder |
 | `--max-steps` | 30 | tool steps per attempt |
+| `--task-timeout` | 15 | minutes per upgrade before giving up |
 | `--only a,b` / `--exclude a,b` | | filter packages |
 | `--security-only` | | only upgrades that fix advisories |
+| `--strict-tests` | | never accept a fix that edits test files |
 | `--check "<cmd>"` | build, typecheck and test scripts | repeatable |
 | `--ui`, `-p` | port 4317 | live dashboard |
 | `--apply` / `--pr` | | create a branch, or a branch plus a PR, in your repo |
@@ -127,6 +154,19 @@ node dist/cli.js replay .upgradeswarm/runs/<id>/events.jsonl --speed 4
 | `USWARM_MAX_TOKENS` | 4096 |
 
 The client is plain OpenAI-compatible `fetch` with no SDK. Behind a corporate proxy, run with `NODE_USE_ENV_PROXY=1`.
+
+## Results
+
+| Project | Upgrades | Landed | Fixed by agents | Needs a human | Tests on merged branch | Wall time |
+|---|---|---|---|---|---|---|
+| `demo/acme-ledger` (included) | 10 (9 major) | **10** | 5 | 0 | 7/7 | 1m 33s |
+| [koa](https://github.com/koajs/koa) (real framework) | 9 (7 major) | **4** | 2 | 5 | **645/645** | 8m 27s |
+
+On koa, UpgradeSwarm safely landed the four upgrades it could prove, and stopped on the five where the new major version **changes behaviour**: fresh 3, type-is 3, content-disposition 3, content-type 3 and statuses 3. For each of those it wrote a handoff note for the engineer. For example:
+
+> `type-is` 3.0.0 changed from a callable export to a `TypeIs` class with instance methods like `request(req)` and `is(contentType)`…
+
+During an earlier koa run, an agent made content-type pass by *rewriting a test expectation*. That led to the **changed test expectations** guard: fixes like that are now flagged with the exact before and after assertions, or rejected with `--strict-tests`. Those runs used OpenAI models (gpt-4.1-mini, escalating to gpt-5.4-mini). Full reports are in [`docs/runs/`](docs/runs/), and every run can be replayed: `node dist/cli.js replay docs/runs/koa.events.jsonl --speed 8`.
 
 ## Outputs
 

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { exec } from './exec.js';
-import { bumpKind, bumpRank, type Bump } from './semver.js';
+import { bumpKind, bumpRank, compareVersions, type Bump } from './semver.js';
 
 export interface Advisory {
   id: string;
@@ -71,7 +71,7 @@ export async function scan(dir: string, opts: ScanOptions = {}): Promise<Upgrade
 
   const ups = new Map<string, PackageUpgrade>();
   for (const [name, e] of Object.entries(outdated)) {
-    if (!direct.has(name) || !e.current || !e.latest || e.current === e.latest) continue;
+    if (!direct.has(name) || !e.current || !e.latest || compareVersions(e.latest, e.current) <= 0) continue;
     if (e.latest === 'linked' || e.latest === 'git') continue;
     ups.set(name, { name, from: e.current, to: e.latest, dev: name in devDeps && !(name in deps) });
   }
@@ -100,7 +100,8 @@ export async function scan(dir: string, opts: ScanOptions = {}): Promise<Upgrade
     if (!ups.has(target)) {
       const fix = typeof v.fixAvailable === 'object' ? v.fixAvailable.version : undefined;
       const current = installedVersion(dir, target);
-      if (fix && current && fix !== current) {
+      // npm audit sometimes "fixes" by going back a major version. Never downgrade.
+      if (fix && current && compareVersions(fix, current) > 0) {
         ups.set(target, { name: target, from: current, to: fix, dev: target in devDeps && !(target in deps) });
       }
     }

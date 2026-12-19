@@ -5,6 +5,7 @@ import { clip, exec } from './exec.js';
 import { runChecks, type Check } from './checks.js';
 import { chat, shortModel, type LlmConfig, type Message, type ToolSpec } from './llm.js';
 import { installedVersion, type UpgradeTask } from './scan.js';
+import { TEST_FILE } from './workspace.js';
 
 export interface AgentResult {
   ok: boolean;
@@ -24,6 +25,10 @@ export interface AgentContext {
   previousNotes?: string;
   /** extra context, e.g. when resolving a conflict during merge */
   situation?: string;
+  /** epoch ms after which the agent stops */
+  deadline?: number;
+  /** refuse to finish if any test file was edited */
+  strictTests?: boolean;
   llm: LlmConfig;
   bus: Bus;
 }
@@ -55,6 +60,7 @@ The new version is ALREADY installed. The project's checks now fail. Make the sm
 Rules:
 - Never downgrade, pin back, or reinstall the dependency. Never edit dependency versions in package.json or touch package-lock.json / node_modules.
 - Never delete, skip or weaken tests to make them pass. Only change a test if it calls the old API of the upgraded package itself.
+- If the new version changes behaviour that a test asserts (not just its API), do not rewrite the assertion to match. Call give_up and explain the behaviour change: that is a product decision for a human.
 - Use the idiomatic API of the new version. Learn it from node_modules/<package> (package.json "exports", CHANGELOG, README, .d.ts files).
 - Keep the project's module style (CommonJS vs ESM) unless that is impossible.
 - Work fast: read the failure, inspect the usage sites given below, edit, then run_checks. Batch several tool calls per turn when you can.
@@ -138,6 +144,26 @@ export function compact(messages: Message[]): void {
   }
 }
 
+/**
+ * When an agent gives up without calling give_up, ask it (no tools) for a short handoff note,
+ * so "needs a human" in the report says what changed and what a person must decide.
+ */
+async function diagnose(ctx: AgentContext, messages: Message[], why: string): Promise<string> {
+  try {
+    compact(messages);
+    // Every tool call has been answered when the loop ends, so the history is valid as is.
+    const res = await chat(ctx.llm, ctx.model, [
+      ...messages,
+      { role: 'user', content: 'Stop working. In at most 3 sentences for the engineer who takes over: what changed in the new version, why the checks still fail, and what decision or change is needed. No preamble.' },
+    ]);
+    ctx.bus.emit('llm:call', { taskId: ctx.task.id, attempt: ctx.attempt, step: 0, requested: res.requestedModel, model: shortModel(res.model), promptTokens: res.promptTokens, completionTokens: res.completionTokens, ms: res.ms });
+    const note = (res.message.content ?? '').trim();
+    return note ? `${why} ${note}` : why;
+  } catch {
+    return why;
+  }
+}
+
 export async function runFixAgent(ctx: AgentContext): Promise<AgentResult> {
   const { task, dir, bus } = ctx;
   const names = task.packages.map((p) => p.name);
@@ -177,6 +203,9 @@ ${ctx.failure}`;
     task.packages.every((p) => installedVersion(dir, p.name) === p.to);
 
   for (let step = 1; step <= ctx.maxSteps; step++) {
+    if (ctx.deadline && Date.now() > ctx.deadline) {
+      return { ok: false, summary: await diagnose(ctx, messages, 'Stopped at the per-upgrade time limit.'), steps: step - 1, models: [...models] };
+    }
     compact(messages);
     const res = await chat(ctx.llm, ctx.model, messages, TOOLS);
     models.add(shortModel(res.model));
@@ -302,6 +331,13 @@ ${ctx.failure}`;
                 break;
               }
             }
+            if (ctx.strictTests) {
+              const changed = (await exec('git add -A -N && git diff --name-only HEAD', { cwd: dir })).stdout.split('\n').filter((f) => TEST_FILE.test(f));
+              if (changed.length) {
+                out = `Strict mode: test files may not be edited (${changed.join(', ')}). Revert them and fix the source instead, or call give_up if the new version changes behaviour the tests rely on.`;
+                break;
+              }
+            }
             if (!versionsIntact()) {
               out = 'The upgraded package version was changed. Restore it; downgrading is not allowed.';
               break;
@@ -324,5 +360,5 @@ ${ctx.failure}`;
       messages.push({ role: 'tool', tool_call_id: call.id, content: clip(out, 12_000) });
     }
   }
-  return { ok: false, summary: `Ran out of steps (${ctx.maxSteps}).`, steps: ctx.maxSteps, models: [...models] };
+  return { ok: false, summary: await diagnose(ctx, messages, `Ran out of steps (${ctx.maxSteps}).`), steps: ctx.maxSteps, models: [...models] };
 }

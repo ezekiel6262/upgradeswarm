@@ -1,0 +1,73 @@
+name: UpgradeSwarm
+description: Upgrade dependencies with a swarm of AI agents, fix what breaks, and open one verified pull request.
+author: UpgradeSwarm
+branding:
+  icon: refresh-cw
+  color: purple
+
+inputs:
+  api-key:
+    description: Fireworks Nexus API key (store it as a repository secret).
+    required: true
+  models:
+    description: Model ladder, comma separated. "auto" uses Nexus Auto routing.
+    default: auto
+  base-url:
+    description: OpenAI-compatible endpoint.
+    default: https://api.fireworks.ai/inference/v1
+  concurrency:
+    description: Parallel workers.
+    default: "4"
+  security-only:
+    description: Only upgrades that close a known security advisory.
+    default: "false"
+  path:
+    description: Path to the project inside the repository.
+    default: "."
+  args:
+    description: Extra CLI flags, e.g. "--exclude react,react-dom --check 'npm run lint'".
+    default: ""
+  github-token:
+    description: Token used to push the branch and open the pull request.
+    default: ${{ github.token }}
+
+outputs:
+  pr-url:
+    description: URL of the opened pull request, if any.
+    value: ${{ steps.run.outputs.pr-url }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+
+    - name: Build UpgradeSwarm
+      shell: bash
+      run: cd "$GITHUB_ACTION_PATH" && npm ci --no-audit --no-fund && npm run build
+
+    - name: Run the swarm
+      id: run
+      shell: bash
+      env:
+        NEXUS_API_KEY: ${{ inputs.api-key }}
+        USWARM_MODELS: ${{ inputs.models }}
+        USWARM_BASE_URL: ${{ inputs.base-url }}
+        GH_TOKEN: ${{ inputs.github-token }}
+        INPUT_SECURITY_ONLY: ${{ inputs.security-only }}
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_CONCURRENCY: ${{ inputs.concurrency }}
+        INPUT_ARGS: ${{ inputs.args }}
+      run: |
+        set -o pipefail
+        cd "$INPUT_PATH"
+        # Inputs arrive as env vars, not template-expanded into the script.
+        eval "set -- $INPUT_ARGS"
+        flags=(--pr -c "$INPUT_CONCURRENCY" --workdir "$RUNNER_TEMP/upgradeswarm")
+        if [ "$INPUT_SECURITY_ONLY" = "true" ]; then flags+=(--security-only); fi
+        node "$GITHUB_ACTION_PATH/dist/cli.js" run . "${flags[@]}" "$@" | tee "$RUNNER_TEMP/upgradeswarm.log"
+        url=$(grep -oE 'pull request: https://\S+' "$RUNNER_TEMP/upgradeswarm.log" | tail -1 | cut -d' ' -f3)
+        echo "pr-url=$url" >> "$GITHUB_OUTPUT"
+        report=$(ls -t "$RUNNER_TEMP"/upgradeswarm/runs/*/REPORT.md 2>/dev/null | head -1)
+        if [ -n "$report" ]; then cat "$report" >> "$GITHUB_STEP_SUMMARY"; fi

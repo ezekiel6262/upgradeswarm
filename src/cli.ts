@@ -20,9 +20,11 @@ Options for run:
   -c, --concurrency <n>   parallel workers (default 4)
   -a, --attempts <n>      fix attempts per upgrade, walking USWARM_MODELS (default 2)
       --max-steps <n>     tool steps per attempt (default 30)
+      --task-timeout <m>  minutes per upgrade before giving up (default 15)
       --only <a,b>        only these packages
       --exclude <a,b>     skip these packages
       --security-only     only upgrades that fix a known vulnerability
+      --strict-tests      never accept a fix that edits test files
       --check <cmd>       check command (repeatable; default: build/typecheck/test scripts)
       --ui                open the live dashboard
   -p, --port <n>          dashboard port (default 4317)
@@ -104,9 +106,11 @@ async function main() {
       concurrency: { type: 'string', short: 'c', default: '4' },
       attempts: { type: 'string', short: 'a', default: '2' },
       'max-steps': { type: 'string', default: '30' },
+      'task-timeout': { type: 'string', default: '15' },
       only: { type: 'string' },
       exclude: { type: 'string' },
       'security-only': { type: 'boolean' },
+      'strict-tests': { type: 'boolean' },
       check: { type: 'string', multiple: true },
       ui: { type: 'boolean' },
       port: { type: 'string', short: 'p', default: '4317' },
@@ -174,9 +178,11 @@ async function main() {
     concurrency: Number(values.concurrency),
     attempts: Number(values.attempts),
     maxSteps: Number(values['max-steps']),
+    taskTimeoutMin: Number(values['task-timeout']),
     only: list(values.only),
     exclude: list(values.exclude),
     securityOnly: values['security-only'],
+    strictTests: values['strict-tests'],
     checks: values.check,
     dryRun: cmd === 'scan',
     apply: values.apply || values.pr,

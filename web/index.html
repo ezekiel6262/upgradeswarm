@@ -132,6 +132,7 @@ function render() {
       const badges = [
         `<span class="b ${t.bump === 'major' ? 'major' : ''}">${t.bump}</span>`,
         t.advisories.length ? `<span class="b sec">${t.advisories.length} advisor${t.advisories.length > 1 ? 'ies' : 'y'}</span>` : '',
+        (t.assertionChanges || []).length ? `<span class="b major" title="the fix changed what a test expects">⚠ test expectation changed</span>` : '',
         ...[...t.models].map((m) => `<span class="b model">${esc(m)}</span>`),
       ].join('');
       const label = { queued: 'queued', installing: 'installing new version', checking: 'running checks', fixing: `fix agent · attempt ${t.attempt || 1}`, green: t.kind === 'clean' ? 'green, no code changes' : `fixed in ${t.files.length} file(s) +${t.added}/−${t.removed}`, failed: 'needs a human' }[t.status];
@@ -190,7 +191,7 @@ function on(e) {
     case 'agent:checks': log(`${id}checks ${e.pass ? 'pass' : 'fail'}`, e.pass ? 'ok' : 'bad'); break;
     case 'agent:attempt-failed': log(`${id}attempt ${e.attempt} failed, escalating`, 'warn'); break;
     case 'task:done':
-      if (t) Object.assign(t, { status: e.status, kind: e.kind, summary: e.summary, files: e.files, added: e.added, removed: e.removed, ms: e.ms });
+      if (t) Object.assign(t, { status: e.status, kind: e.kind, summary: e.summary, files: e.files, assertionChanges: e.assertionChanges, added: e.added, removed: e.removed, ms: e.ms });
       log(`${id}${e.status === 'green' ? (e.kind === 'clean' ? 'clean ✓' : 'fixed ✓') : 'failed ✗'}`, e.status === 'green' ? 'ok' : 'bad');
       break;
     case 'merge:step': log(`merging ${e.count} upgrades (${esc(e.mode)})`); break;

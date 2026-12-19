@@ -37,7 +37,7 @@ function severitySummary(adv: { severity: string }[]): string {
 
 /** Turn raw provider errors into one readable line. */
 function tidy(s: string): string {
-  return s.replace(/\{.*$/s, (m) => (m.length > 80 ? '(provider error)' : m)).replace(/\n+/g, ' ').slice(0, 300);
+  return s.replace(/\{\s*"error".*$/s, '(provider error)').replace(/\n+/g, ' ').slice(0, 700);
 }
 
 const fmtMs =(ms: number) => (ms < 60_000 ? `${(ms / 1000).toFixed(1)}s` : `${Math.floor(ms / 60_000)}m ${Math.round((ms % 60_000) / 1000)}s`);
@@ -50,7 +50,7 @@ export function renderReport(sum: RunSummary, ctx: { repo: string; checks: Check
   const fixed = results.filter((r) => r.kind === 'fixed').length;
   const failed = results.filter((r) => r.kind === 'failed').length;
   const advisories = results.filter((r) => merged.has(r.task.id)).flatMap((r) => r.task.advisories);
-  const touchedTests = results.filter((r) => r.diff?.files.some((f) => /(^|\/)(test|tests|__tests__)\/|\.(test|spec)\./.test(f)));
+  const behaviour = results.filter((r) => merged.has(r.task.id) && r.assertionChanges?.length);
 
   const lines: string[] = [];
   lines.push('## UpgradeSwarm report', '');
@@ -68,6 +68,7 @@ export function renderReport(sum: RunSummary, ctx: { repo: string; checks: Check
     let result = r.kind === 'clean' ? '✅ clean' : r.kind === 'fixed' ? `🛠️ fixed (attempt ${r.attempts})` : '❌ not landed';
     if (r.status === 'green' && !merged.has(r.task.id)) result = '⚠️ dropped at merge';
     if (merge?.resolved.includes(r.task.id)) result += ', re-resolved at merge';
+    if (r.assertionChanges?.length) result += ' ⚠️ changed test expectations';
     const code = r.diff?.files.length ? `${r.diff.files.length} file(s), +${r.diff.added}/−${r.diff.removed}` : '–';
     lines.push(`| ${pk} | ${ver} | ${r.task.bump} | ${sec} | ${result} | ${code} | ${r.models.join(', ') || '–'} |`);
   }
@@ -95,8 +96,12 @@ export function renderReport(sum: RunSummary, ctx: { repo: string; checks: Check
     }
     lines.push('');
   }
-  if (touchedTests.length) {
-    lines.push('### Review note', '', `Agents edited test files in: ${touchedTests.map((r) => r.task.title).join(', ')}. They are told to change tests only where a test calls the old API, but please review those diffs.`, '');
+  if (behaviour.length) {
+    lines.push('### ⚠️ Review: changed test expectations', '');
+    lines.push('These fixes pass, but only after the agent changed what a test expects. That usually means the new version **behaves differently**. Approve or revert each one.', '');
+    for (const r of behaviour) {
+      lines.push(`**${r.task.title}**`, '', '```diff', ...r.assertionChanges!.slice(0, 12).map((l) => { const [f, rest] = [l.slice(0, l.indexOf(': ')), l.slice(l.indexOf(': ') + 2)]; return `${rest.slice(0, 1)} ${rest.slice(2)}    // ${f}`; }), '```', '');
+    }
   }
   const endpoint = String(ctx.history.find((e) => e.type === 'run:start')?.endpoint ?? '');
   const via = /fireworks\.ai/.test(endpoint) ? 'Fireworks Nexus' : endpoint.replace(/^https?:\/\//, '').split('/')[0];

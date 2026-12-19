@@ -16,7 +16,16 @@ export function bumpKind(from: string, to: string): Bump {
   return 'patch';
 }
 
-const RANK: Record<Bump, number> = { patch: 0, minor: 1, major: 2 };
+/** -1 if a < b, 0 if equal, 1 if a > b (release part only). */
+export function compareVersions(a: string, b: string): number {
+  const x = parseVersion(a);
+  const y = parseVersion(b);
+  if (!x || !y) return 0;
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1;
+  return 0;
+}
+
+const RANK:Record<Bump, number> = { patch: 0, minor: 1, major: 2 };
 export function bumpRank(b: Bump): number {
   return RANK[b];
 }
