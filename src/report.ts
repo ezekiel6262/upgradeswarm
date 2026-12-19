@@ -1,0 +1,112 @@
+import type { Check } from './checks.js';
+import type { SwarmEvent } from './events.js';
+import type { RunSummary } from './swarm.js';
+
+export interface UsageStats {
+  calls: number;
+  promptTokens: number;
+  completionTokens: number;
+  byModel: Record<string, { calls: number; tokens: number }>;
+}
+
+export function usageFrom(history: SwarmEvent[]): UsageStats {
+  const s: UsageStats = { calls: 0, promptTokens: 0, completionTokens: 0, byModel: {} };
+  for (const e of history) {
+    if (e.type !== 'llm:call') continue;
+    const p = Number(e.promptTokens) || 0;
+    const c = Number(e.completionTokens) || 0;
+    s.calls++;
+    s.promptTokens += p;
+    s.completionTokens += c;
+    const m = String(e.model);
+    s.byModel[m] ??= { calls: 0, tokens: 0 };
+    s.byModel[m].calls++;
+    s.byModel[m].tokens += p + c;
+  }
+  return s;
+}
+
+const SEV_ORDER = ['critical', 'high', 'moderate', 'low'];
+function severitySummary(adv: { severity: string }[]): string {
+  if (!adv.length) return '';
+  const counts = new Map<string, number>();
+  for (const a of adv) counts.set(a.severity, (counts.get(a.severity) ?? 0) + 1);
+  const parts = [...counts].sort((a, b) => SEV_ORDER.indexOf(a[0]) - SEV_ORDER.indexOf(b[0])).map(([s, n]) => `${n} ${s}`);
+  return `🔒 ${parts.join(', ')}`;
+}
+
+/** Turn raw provider errors into one readable line. */
+function tidy(s: string): string {
+  return s.replace(/\{.*$/s, (m) => (m.length > 80 ? '(provider error)' : m)).replace(/\n+/g, ' ').slice(0, 300);
+}
+
+const fmtMs =(ms: number) => (ms < 60_000 ? `${(ms / 1000).toFixed(1)}s` : `${Math.floor(ms / 60_000)}m ${Math.round((ms % 60_000) / 1000)}s`);
+
+export function renderReport(sum: RunSummary, ctx: { repo: string; checks: Check[]; ms: number; history: SwarmEvent[] }): string {
+  const { results, merge } = sum;
+  const merged = new Set(merge?.merged ?? []);
+  const usage = usageFrom(ctx.history);
+  const clean = results.filter((r) => r.kind === 'clean').length;
+  const fixed = results.filter((r) => r.kind === 'fixed').length;
+  const failed = results.filter((r) => r.kind === 'failed').length;
+  const advisories = results.filter((r) => merged.has(r.task.id)).flatMap((r) => r.task.advisories);
+  const touchedTests = results.filter((r) => r.diff?.files.some((f) => /(^|\/)(test|tests|__tests__)\/|\.(test|spec)\./.test(f)));
+
+  const lines: string[] = [];
+  lines.push('## UpgradeSwarm report', '');
+  lines.push(
+    `**${merged.size} of ${results.length} upgrades landed** and verified together with \`${ctx.checks.map((c) => c.cmd).join(' && ')}\`. ` +
+      `${clean} needed no code changes, ${fixed} ${fixed === 1 ? 'was' : 'were'} repaired by fix agents, ${failed} could not be done safely. ` +
+      `${advisories.length} security advisor${advisories.length === 1 ? 'y' : 'ies'} resolved. Wall time ${fmtMs(ctx.ms)}.`,
+    '',
+  );
+  lines.push('| Package | Upgrade | Type | Security | Result | Code changes | Models |', '|---|---|---|---|---|---|---|');
+  for (const r of results) {
+    const pk = r.task.packages.map((p) => `\`${p.name}\``).join('<br>');
+    const ver = r.task.packages.map((p) => `${p.from} → ${p.to}`).join('<br>');
+    const sec = severitySummary(r.task.advisories);
+    let result = r.kind === 'clean' ? '✅ clean' : r.kind === 'fixed' ? `🛠️ fixed (attempt ${r.attempts})` : '❌ not landed';
+    if (r.status === 'green' && !merged.has(r.task.id)) result = '⚠️ dropped at merge';
+    if (merge?.resolved.includes(r.task.id)) result += ', re-resolved at merge';
+    const code = r.diff?.files.length ? `${r.diff.files.length} file(s), +${r.diff.added}/−${r.diff.removed}` : '–';
+    lines.push(`| ${pk} | ${ver} | ${r.task.bump} | ${sec} | ${result} | ${code} | ${r.models.join(', ') || '–'} |`);
+  }
+  lines.push('');
+  if (advisories.length) {
+    lines.push(`<details><summary>${advisories.length} resolved advisories</summary>`, '');
+    for (const r of results.filter((x) => merged.has(x.task.id) && x.task.advisories.length)) {
+      lines.push(`**${r.task.title}**: ${r.task.advisories.map((a) => `${a.url ? `[${a.id}](${a.url})` : a.id} ${a.severity}`).join(' · ')}`, '');
+    }
+    lines.push('</details>', '');
+  }
+
+  const fixedOnes = results.filter((r) => r.kind === 'fixed');
+  if (fixedOnes.length) {
+    lines.push('### What the agents changed', '');
+    for (const r of fixedOnes) lines.push(`- **${r.task.title}**: ${r.summary.replace(/\n+/g, ' ')} _(${r.diff?.files.join(', ')})_`);
+    lines.push('');
+  }
+  const notLanded = results.filter((r) => r.kind === 'failed' || (r.status === 'green' && !merged.has(r.task.id)));
+  if (notLanded.length) {
+    lines.push('### Needs a human', '');
+    for (const r of notLanded) {
+      const drop = merge?.dropped.find((d) => d.taskId === r.task.id);
+      lines.push(`- **${r.task.title}** (${r.task.packages.map((p) => `${p.from} → ${p.to}`).join(', ')}): ${tidy(drop?.reason ?? r.summary)}`);
+    }
+    lines.push('');
+  }
+  if (touchedTests.length) {
+    lines.push('### Review note', '', `Agents edited test files in: ${touchedTests.map((r) => r.task.title).join(', ')}. They are told to change tests only where a test calls the old API, but please review those diffs.`, '');
+  }
+  const endpoint = String(ctx.history.find((e) => e.type === 'run:start')?.endpoint ?? '');
+  const via = /fireworks\.ai/.test(endpoint) ? 'Fireworks Nexus' : endpoint.replace(/^https?:\/\//, '').split('/')[0];
+  lines.push(`### Model routing (${via || 'LLM'})`, '');
+  lines.push(`${usage.calls} model calls, ${(usage.promptTokens + usage.completionTokens).toLocaleString('en-US')} tokens. Upgrades that passed clean used zero tokens.`, '');
+  if (usage.calls) {
+    lines.push('| Model | Calls | Tokens |', '|---|---|---|');
+    for (const [m, v] of Object.entries(usage.byModel).sort((a, b) => b[1].calls - a[1].calls)) lines.push(`| ${m} | ${v.calls} | ${v.tokens.toLocaleString('en-US')} |`);
+    lines.push('');
+  }
+  lines.push('---', `_Generated by UpgradeSwarm${via === 'Fireworks Nexus' ? ' with Fireworks Nexus' : ''}._`, '');
+  return lines.join('\n');
+}

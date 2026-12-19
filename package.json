@@ -1,0 +1,26 @@
+{
+  "name": "upgradeswarm",
+  "version": "0.1.0",
+  "description": "A swarm of AI agents that upgrades your dependencies, fixes what breaks, and proves it with your own test suite. Powered by Fireworks Nexus.",
+  "type": "module",
+  "bin": {
+    "upgradeswarm": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "web"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/*.test.js",
+    "start": "node dist/cli.js"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  }
+}

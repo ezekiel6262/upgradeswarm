@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UpgradeSwarm</title>
+<style>
+  :root {
+    --bg: #0b0d12; --panel: #12151c; --panel2: #171b24; --line: #232836; --text: #e6e8ee; --muted: #8a91a3;
+    --green: #3ecf8e; --red: #f2555a; --amber: #f5a524; --blue: #5b8cff; --violet: #a78bfa;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  header { display: flex; align-items: center; gap: 16px; padding: 16px 24px; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: .2px; }
+  header h1 b { color: var(--violet); }
+  #phase { padding: 4px 10px; border-radius: 99px; background: var(--panel2); color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .6px; }
+  #phase.live { color: var(--blue); }
+  #phase.done { color: var(--green); }
+  #phase.error { color: var(--red); }
+  #repo { color: var(--muted); font-size: 12px; margin-left: auto; text-align: right; }
+  main { display: grid; grid-template-columns: 1fr 380px; gap: 16px; padding: 16px 24px 24px; }
+  .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 16px; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .stat .v { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .stat .k { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .6px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; position: relative; overflow: hidden; transition: border-color .3s; }
+  .card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--line); }
+  .card.installing::before, .card.checking::before { background: var(--blue); }
+  .card.fixing::before { background: var(--amber); }
+  .card.green::before { background: var(--green); }
+  .card.failed::before { background: var(--red); }
+  .card.fixing { border-color: #4a3b1a; }
+  .card .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .ver { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .card .ver b { color: var(--text); font-weight: 500; }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .b { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: var(--panel2); color: var(--muted); border: 1px solid var(--line); }
+  .b.major { color: var(--amber); border-color: #4a3b1a; }
+  .b.sec { color: var(--red); border-color: #4b1f22; }
+  .b.model { color: var(--violet); border-color: #352a5c; }
+  .status { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 12px; color: var(--muted); min-height: 18px; }
+  .status .act { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); flex: none; }
+  .installing .dot, .checking .dot { background: var(--blue); animation: pulse 1s infinite; }
+  .fixing .dot { background: var(--amber); animation: pulse .8s infinite; }
+  .green .dot { background: var(--green); }
+  .failed .dot { background: var(--red); }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .summary { margin-top: 8px; font-size: 12px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  .panel h3 { margin: 0 0 10px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; font-weight: 600; }
+  .route { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 12px; }
+  .route .bar { flex: 1; height: 8px; background: var(--panel2); border-radius: 99px; overflow: hidden; }
+  .route .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--violet), var(--blue)); }
+  .route .m { width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .route .n { width: 70px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+  #log { height: 46vh; overflow: auto; font-size: 11.5px; line-height: 1.6; }
+  #log div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #log .t { color: var(--muted); }
+  #log .id { color: var(--blue); }
+  #log .ok { color: var(--green); }
+  #log .bad { color: var(--red); }
+  #log .warn { color: var(--amber); }
+  #result { display: none; }
+  #result.show { display: block; border-color: #1f4d3a; }
+  #result .big { font-size: 20px; font-weight: 650; color: var(--green); }
+  #result a { color: var(--blue); }
+  .empty { color: var(--muted); padding: 30px; text-align: center; border: 1px dashed var(--line); border-radius: 10px; }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } .stats { grid-template-columns: repeat(3, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Upgrade<b>Swarm</b></h1>
+  <span id="phase">waiting</span>
+  <div id="repo" class="mono"></div>
+</header>
+<main>
+  <section>
+    <div class="stats">
+      <div class="stat"><div class="v" id="s-total">0</div><div class="k">Upgrades</div></div>
+      <div class="stat"><div class="v" id="s-clean" style="color:var(--green)">0</div><div class="k">Clean</div></div>
+      <div class="stat"><div class="v" id="s-fixed" style="color:var(--amber)">0</div><div class="k">Fixed by agents</div></div>
+      <div class="stat"><div class="v" id="s-cves" style="color:var(--red)">0</div><div class="k">Advisories</div></div>
+      <div class="stat"><div class="v" id="s-calls">0</div><div class="k">Model calls</div></div>
+      <div class="stat"><div class="v" id="s-time">0s</div><div class="k">Elapsed</div></div>
+    </div>
+    <div id="grid" class="grid"><div class="empty">Preparing baseline: copying the project, installing, running its checks…</div></div>
+  </section>
+  <aside>
+    <div class="panel" id="result">
+      <h3>Result</h3>
+      <div class="big" id="r-big"></div>
+      <div id="r-detail" style="margin-top:6px;color:var(--muted);font-size:13px"></div>
+    </div>
+    <div class="panel">
+      <h3><span id="route-title">Model routing</span> <span id="tok" style="float:right;text-transform:none;letter-spacing:0"></span></h3>
+      <div id="routes"><div style="color:var(--muted);font-size:12px">No model calls yet. Clean upgrades cost zero tokens.</div></div>
+    </div>
+    <div class="panel">
+      <h3>Activity</h3>
+      <div id="log" class="mono"></div>
+    </div>
+  </aside>
+</main>
+<script>
+const S = { tasks: new Map(), order: [], calls: 0, tokens: 0, models: {}, start: null, end: null, advisories: 0 };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = (ms) => ms < 60000 ? (ms / 1000).toFixed(1) + 's' : Math.floor(ms / 60000) + 'm ' + Math.round(ms % 60000 / 1000) + 's';
+
+function log(html, cls = '') {
+  const el = document.createElement('div');
+  const d = new Date();
+  el.innerHTML = `<span class="t">${d.toTimeString().slice(0, 8)}</span> <span class="${cls}">${html}</span>`;
+  const box = $('log');
+  const stick = box.scrollTop + box.clientHeight >= box.scrollHeight - 20;
+  box.appendChild(el);
+  if (box.children.length > 600) box.firstChild.remove();
+  if (stick) box.scrollTop = box.scrollHeight;
+}
+
+function render() {
+  const grid = $('grid');
+  if (S.order.length) {
+    grid.innerHTML = S.order.map((id) => {
+      const t = S.tasks.get(id);
+      const vers = t.packages.map((p) => `${esc(p.name)} <span>${esc(p.from)}</span> → <b>${esc(p.to)}</b>`).join('<br>');
+      const badges = [
+        `<span class="b ${t.bump === 'major' ? 'major' : ''}">${t.bump}</span>`,
+        t.advisories.length ? `<span class="b sec">${t.advisories.length} advisor${t.advisories.length > 1 ? 'ies' : 'y'}</span>` : '',
+        ...[...t.models].map((m) => `<span class="b model">${esc(m)}</span>`),
+      ].join('');
+      const label = { queued: 'queued', installing: 'installing new version', checking: 'running checks', fixing: `fix agent · attempt ${t.attempt || 1}`, green: t.kind === 'clean' ? 'green, no code changes' : `fixed in ${t.files.length} file(s) +${t.added}/−${t.removed}`, failed: 'needs a human' }[t.status];
+      const act = t.status === 'fixing' && t.lastTool ? ` · ${esc(t.lastTool)}` : '';
+      const merged = t.merge === true ? ' · merged' : t.merge === false ? ' · dropped at merge' : '';
+      return `<div class="card ${t.status}">
+        <div class="name">${esc(t.title)}</div>
+        <div class="ver mono">${vers}</div>
+        <div class="badges">${badges}</div>
+        <div class="status"><span class="dot"></span><span class="act">${label}${act}${merged}${t.ms ? ' · ' + fmt(t.ms) : ''}</span></div>
+        ${t.summary && (t.kind === 'fixed' || t.status === 'failed') ? `<div class="summary">${esc(t.summary)}</div>` : ''}
+      </div>`;
+    }).join('');
+  }
+  const all = [...S.tasks.values()];
+  $('s-total').textContent = all.length;
+  $('s-clean').textContent = all.filter((t) => t.kind === 'clean').length;
+  $('s-fixed').textContent = all.filter((t) => t.kind === 'fixed').length;
+  $('s-cves').textContent = S.advisories;
+  $('s-calls').textContent = S.calls;
+  const entries = Object.entries(S.models).sort((a, b) => b[1].calls - a[1].calls);
+  const max = Math.max(1, ...entries.map((e) => e[1].calls));
+  if (entries.length) {
+    $('routes').innerHTML = entries.map(([m, v]) => `<div class="route"><span class="m mono" title="${esc(m)}">${esc(m)}</span><span class="bar"><i style="width:${(v.calls / max) * 100}%"></i></span><span class="n">${v.calls} calls</span></div>`).join('');
+    $('tok').textContent = S.tokens.toLocaleString() + ' tokens';
+  }
+}
+
+setInterval(() => { if (S.start) $('s-time').textContent = fmt(S.final ?? ((S.end ?? Date.now()) - S.start)); }, 250);
+
+function phase(text, cls = 'live') { const p = $('phase'); p.textContent = text; p.className = cls; }
+
+function on(e) {
+  const t = e.taskId && S.tasks.get(e.taskId);
+  const id = e.taskId ? `<span class="id">${esc(e.taskId)}</span> ` : '';
+  switch (e.type) {
+    case 'run:start':
+      S.start = e.t; if (/fireworks\.ai/.test(e.endpoint || '')) $('route-title').textContent = 'Nexus routing';
+      $('repo').innerHTML = `${esc(e.repo)}<br>models: ${esc(e.models.join(' → '))}`;
+      phase('baseline'); log(`run ${esc(e.runId)} started`); break;
+    case 'phase': phase(e.phase); log(`<b>${esc(e.phase)}</b> ${esc(e.detail || '')}`); break;
+    case 'baseline': e.checks.forEach((c) => log(`baseline ${esc(c.cmd)} ${c.pass ? '✓' : '✗'}`, c.pass ? 'ok' : 'bad')); break;
+    case 'scan':
+      for (const tk of e.tasks) { S.tasks.set(tk.id, { ...tk, status: 'queued', models: new Set(), files: [] }); S.order.push(tk.id); S.advisories += tk.advisories.length; }
+      log(`found ${e.tasks.length} upgrades`);
+      if (!e.tasks.length) $('grid').innerHTML = '<div class="empty">Everything is up to date. Nothing to do.</div>';
+      break;
+    case 'task:update': if (t) { t.status = e.status; if (e.attempt) t.attempt = e.attempt; if (e.status === 'fixing' && e.model) log(`${id}fix agent attempt ${e.attempt} (${esc(e.model)})`, 'warn'); } break;
+    case 'llm:call':
+      S.calls++; S.tokens += (e.promptTokens || 0) + (e.completionTokens || 0);
+      S.models[e.model] ??= { calls: 0 }; S.models[e.model].calls++;
+      if (t) t.models.add(e.model);
+      if (e.step === 1) log(`${id}routed → ${esc(e.model)}`);
+      break;
+    case 'agent:tool': if (t) t.lastTool = `${e.tool} ${e.detail || ''}`.trim(); log(`${id}${esc(e.tool)} <span class="t">${esc((e.detail || '').slice(0, 70))}</span>`, e.ok ? '' : 'bad'); break;
+    case 'agent:checks': log(`${id}checks ${e.pass ? 'pass' : 'fail'}`, e.pass ? 'ok' : 'bad'); break;
+    case 'agent:attempt-failed': log(`${id}attempt ${e.attempt} failed, escalating`, 'warn'); break;
+    case 'task:done':
+      if (t) Object.assign(t, { status: e.status, kind: e.kind, summary: e.summary, files: e.files, added: e.added, removed: e.removed, ms: e.ms });
+      log(`${id}${e.status === 'green' ? (e.kind === 'clean' ? 'clean ✓' : 'fixed ✓') : 'failed ✗'}`, e.status === 'green' ? 'ok' : 'bad');
+      break;
+    case 'merge:step': log(`merging ${e.count} upgrades (${esc(e.mode)})`); break;
+    case 'merge:resolve': log(`${id}collides with merged upgrades, fix agent reconciling`, 'warn'); break;
+    case 'merge:task':
+      if (t) { t.merge = e.ok; if (e.resolved) t.summary = e.summary + ' (re-resolved at merge)'; }
+      log(`${id}${e.ok ? (e.resolved ? 'reconciled and merged' : 'merged') : 'dropped at merge'}`, e.ok ? 'ok' : 'warn');
+      break;
+    case 'warn': log(esc(e.message), 'warn'); break;
+    case 'landed': log(`branch ${esc(e.branch)} created`, 'ok'); break;
+    case 'pr': log(`pull request opened`, 'ok'); break;
+    case 'run:error': S.end = e.t; phase('error', 'error'); log(esc(e.message), 'bad'); break;
+    case 'run:done': {
+      S.end = e.t; S.final = e.ms; phase('done', 'done');
+      const all = [...S.tasks.values()];
+      const merged = (e.merged || []).length;
+      $('result').classList.add('show');
+      $('r-big').textContent = e.dryRun ? `${all.length} upgrades found` : `${merged} of ${all.length} upgrades landed`;
+      const adv = all.filter((x) => (e.merged || []).includes(x.id)).reduce((n, x) => n + x.advisories.length, 0);
+      $('r-detail').innerHTML = e.dryRun ? 'Scan only.' :
+        `${adv} advisories resolved · ${S.calls} model calls · ${fmt(e.ms)}<br>all verified together by your own checks` +
+        (e.prUrl ? `<br><a href="${esc(e.prUrl)}" target="_blank">Open pull request →</a>` : e.branch ? `<br>branch <span class="mono">${esc(e.branch)}</span>` : '');
+      log('run complete', 'ok');
+      break;
+    }
+  }
+  render();
+}
+
+const es = new EventSource('/events');
+es.onmessage = (m) => on(JSON.parse(m.data));
+// The server replays full history on connect, so a reconnect starts from a clean page.
+es.onerror = () => { es.close(); setTimeout(() => location.reload(), 3000); };
+</script>
+</body>
+</html>
