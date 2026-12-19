@@ -69,6 +69,10 @@
   #result .big { font-size: 20px; font-weight: 650; color: var(--green); }
   #result a { color: var(--blue); }
   .empty { color: var(--muted); padding: 30px; text-align: center; border: 1px dashed var(--line); border-radius: 10px; }
+  #replaybar { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  #replaybar .tag { color: var(--amber); border: 1px solid #4a3b1a; border-radius: 99px; padding: 2px 9px; letter-spacing: .5px; }
+  #replaybar a { color: var(--muted); text-decoration: none; border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; }
+  #replaybar a.on, #replaybar a:hover { color: var(--text); border-color: var(--violet); }
   @media (max-width: 1100px) { main { grid-template-columns: 1fr; } .stats { grid-template-columns: repeat(3, 1fr); } }
 </style>
 </head>
@@ -76,6 +80,7 @@
 <header>
   <h1>Upgrade<b>Swarm</b></h1>
   <span id="phase">waiting</span>
+  <div id="replaybar" style="display:none"></div>
   <div id="repo" class="mono"></div>
 </header>
 <main>
@@ -107,14 +112,14 @@
   </aside>
 </main>
 <script>
-const S = { tasks: new Map(), order: [], calls: 0, tokens: 0, models: {}, start: null, end: null, advisories: 0 };
+const S = { tasks: new Map(), order: [], calls: 0, tokens: 0, models: {}, start: null, end: null, advisories: 0, lastT: null, replay: false };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (ms) => ms < 60000 ? (ms / 1000).toFixed(1) + 's' : Math.floor(ms / 60000) + 'm ' + Math.round(ms % 60000 / 1000) + 's';
 
 function log(html, cls = '') {
   const el = document.createElement('div');
-  const d = new Date();
+  const d = new Date(S.lastT ?? Date.now());
   el.innerHTML = `<span class="t">${d.toTimeString().slice(0, 8)}</span> <span class="${cls}">${html}</span>`;
   const box = $('log');
   const stick = box.scrollTop + box.clientHeight >= box.scrollHeight - 20;
@@ -161,11 +166,13 @@ function render() {
   }
 }
 
-setInterval(() => { if (S.start) $('s-time').textContent = fmt(S.final ?? ((S.end ?? Date.now()) - S.start)); }, 250);
+// Live: wall clock. Replay: the recorded timeline, so durations are the real ones.
+setInterval(() => { if (S.start) $('s-time').textContent = fmt(S.final ?? ((S.end ?? (S.replay ? S.lastT : Date.now())) - S.start)); }, 250);
 
 function phase(text, cls = 'live') { const p = $('phase'); p.textContent = text; p.className = cls; }
 
 function on(e) {
+  S.lastT = e.t;
   const t = e.taskId && S.tasks.get(e.taskId);
   const id = e.taskId ? `<span class="id">${esc(e.taskId)}</span> ` : '';
   switch (e.type) {
@@ -221,10 +228,46 @@ function on(e) {
   render();
 }
 
-const es = new EventSource('/events');
-es.onmessage = (m) => on(JSON.parse(m.data));
-// The server replays full history on connect, so a reconnect starts from a clean page.
-es.onerror = () => { es.close(); setTimeout(() => location.reload(), 3000); };
+const params = new URLSearchParams(location.search);
+const RUNS = { koa: 'koa (real framework)', demo: 'demo/acme-ledger' };
+const runName = params.get('run');
+
+if (runName) {
+  startReplay(runName, Math.max(0.5, Number(params.get('speed')) || (runName === 'koa' ? 8 : 3)));
+} else {
+  const es = new EventSource('/events');
+  es.onmessage = (m) => on(JSON.parse(m.data));
+  // The server replays full history on connect, so a reconnect starts from a clean page.
+  es.onerror = () => { es.close(); setTimeout(() => location.reload(), 3000); };
+}
+
+/** Static hosting: play a recorded events.jsonl in the browser with its original timing. */
+async function startReplay(name, speed) {
+  S.replay = true;
+  const bar = $('replaybar');
+  bar.style.display = 'flex';
+  const link = (run, sp, label, on) => `<a class="${on ? 'on' : ''}" href="?run=${encodeURIComponent(run)}&speed=${sp}">${label}</a>`;
+  bar.innerHTML = `<span class="tag">REPLAY OF A RECORDED RUN</span>` +
+    Object.entries(RUNS).map(([k, v]) => link(k, k === 'koa' ? 8 : 3, v, k === name)).join('') +
+    `<span style="margin-left:8px">speed</span>` + [1, 3, 8, 20].map((sp) => link(name, sp, sp + 'x', sp === speed)).join('') +
+    `<a href="https://github.com/ezekiel6262/upgradeswarm/blob/main/docs/runs/${encodeURIComponent(name)}.REPORT.md" target="_blank">full report</a>`;
+  let events;
+  try {
+    const res = await fetch(`runs/${encodeURIComponent(name)}.events.jsonl`);
+    if (!res.ok) throw new Error(res.status);
+    events = (await res.text()).split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  } catch (err) {
+    $('grid').innerHTML = `<div class="empty">Could not load recorded run "${esc(name)}".</div>`;
+    return;
+  }
+  // Long silent stretches (a test suite running) are capped so the replay keeps moving.
+  const MAX_GAP = 2500;
+  for (let i = 0; i < events.length; i++) {
+    const gap = i ? Math.min(MAX_GAP, (events[i].t - events[i - 1].t) / speed) : 400;
+    if (gap > 4) await new Promise((r) => setTimeout(r, gap));
+    on(events[i]);
+  }
+}
 </script>
 </body>
 </html>
