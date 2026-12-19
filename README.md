@@ -150,6 +150,14 @@ demo/acme-ledger  demo project with real breaking upgrades
 
 Zero runtime dependencies.
 
+## AI assistance disclosure
+
+Under the buildathon rules (section 4), this project discloses material AI assistance:
+
+- **How it was built:** most of the code, tests, demo project and documentation were written with an AI coding assistant (Anthropic's Claude, in Claude Code) working under my direction. I chose the idea and scope, reviewed the output, and verified the results. All of it was built during the buildathon week.
+- **How it was tested:** during development, the fix agents ran on OpenAI models (gpt-4.1-mini, escalating to gpt-5.4-mini) and on an open-weight model through OpenRouter, because Nexus access wasn't set up yet. The default and intended runtime is Fireworks Nexus with `model: "auto"`.
+- **What the product does:** at runtime UpgradeSwarm is itself an AI system. Its fix agents are LLMs, and every change they make has to pass the project's own checks before it is accepted.
+
 ## Limitations and next steps
 
 - It supports npm today. pnpm/yarn, Python (pip/uv) and Go modules fit the same design.
