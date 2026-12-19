@@ -2,6 +2,8 @@
 
 **A swarm of AI agents that upgrades your dependencies, fixes what breaks, and proves it with your own test suite.**
 
+**▶ Live demo:** [ezekiel6262.github.io/upgradeswarm](https://ezekiel6262.github.io/upgradeswarm/). Watch recorded runs replay in your browser, including on the real [koa](https://github.com/koajs/koa) framework.
+
 Every team has a backlog of Dependabot and Renovate PRs that nobody merges. The major versions are breaking, the security patches are stuck behind them, and a human has to read changelogs and rewrite call sites one package at a time.
 
 UpgradeSwarm does that work in parallel. It gives each upgrade its own isolated workspace and its own fix agent, and it only hands you code that your own checks have passed, all together, on one branch.
