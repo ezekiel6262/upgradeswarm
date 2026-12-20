@@ -4,3 +4,4 @@ dist/
 *.log
 .env
 SUBMISSION.md
+DESIGN_BRIEF.md
