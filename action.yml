@@ -67,15 +67,15 @@ runs:
         flags=(--pr -c "$INPUT_CONCURRENCY" --workdir "$RUNNER_TEMP/upgradeswarm")
         if [ "$INPUT_SECURITY_ONLY" = "true" ]; then flags+=(--security-only); fi
         node "$GITHUB_ACTION_PATH/dist/cli.js" run . "${flags[@]}" "$@" | tee "$RUNNER_TEMP/upgradeswarm.log"
-        url=$(grep -oE 'pull request: https://\S+' "$RUNNER_TEMP/upgradeswarm.log" | tail -1 | cut -d' ' -f3)
+        url=$(grep -oE 'pull request: https://\S+' "$RUNNER_TEMP/upgradeswarm.log" | tail -1 | cut -d' ' -f3 || true)
         echo "pr-url=$url" >> "$GITHUB_OUTPUT"
-        report=$(ls -t "$RUNNER_TEMP"/upgradeswarm/runs/*/REPORT.md 2>/dev/null | head -1)
+        report=$(ls -t "$RUNNER_TEMP"/upgradeswarm/runs/*/REPORT.md 2>/dev/null | head -1 || true)
         if [ -n "$report" ]; then cat "$report" >> "$GITHUB_STEP_SUMMARY"; fi
         # Asked for a PR but none was opened, although upgrades landed: fail loudly with the reasons.
         if [ -z "$url" ] && grep -qE 'upgrades? landed' "$RUNNER_TEMP/upgradeswarm.log" && ! grep -qE '\*\*0 of [0-9]+ upgrades' "$RUNNER_TEMP/upgradeswarm.log"; then
           clean=$(sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/upgradeswarm.log")
-          branch=$(printf '%s\n' "$clean" | grep -oE 'branch \S+ created' | tail -1 | cut -d' ' -f2)
-          why=$(printf '%s\n' "$clean" | grep -E '^  ! ' | tail -3 | sed 's/^  ! //' | tr '\n' ' ' | cut -c1-900)
+          branch=$(printf '%s\n' "$clean" | grep -oE 'branch \S+ created' | tail -1 | cut -d' ' -f2 || true)
+          why=$(printf '%s\n' "$clean" | grep -E '^  ! ' | tail -3 | sed 's/^  ! //' | tr '\n' ' ' | cut -c1-900 || true)
           hint=""
           if printf '%s' "$why" | grep -qi 'not permitted to create'; then hint=" Fix: Settings > Actions > General > Workflow permissions > enable 'Allow GitHub Actions to create and approve pull requests', then re-run."; fi
           if [ -n "$branch" ]; then hint="$hint Branch: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$branch?expand=1"; fi
