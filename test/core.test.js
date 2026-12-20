@@ -96,3 +96,20 @@ test('check timeouts adapt to the baseline run', () => {
   assert.equal(adaptiveTimeout(200), 60_000);
   assert.equal(adaptiveTimeout(30_000), 150_000);
 });
+
+test('escapesWorkspace refuses paths outside the workspace', async () => {
+  const { escapesWorkspace } = await import('../dist/agent.js');
+  const d = '/work/ws';
+  assert.equal(escapesWorkspace('cat node_modules/x/package.json', d), null);
+  assert.equal(escapesWorkspace('npm test 2>/dev/null | head', d), null);
+  assert.equal(escapesWorkspace(`cat ${d}/lib/a.js`, d), null);
+  assert.equal(escapesWorkspace("sed -n '1,20p' lib/a.js", d), null);
+  assert.equal(escapesWorkspace('node -e "console.log(1/2)"', d), null);
+  assert.ok(escapesWorkspace('find / -name package.json', d));
+  assert.ok(escapesWorkspace('cat /tmp/other/REPORT.md', d));
+  assert.ok(escapesWorkspace('cd /tmp && node -e 1', d));
+  assert.ok(escapesWorkspace('ls ~/.npm', d));
+  assert.ok(escapesWorkspace('cat ../secret', d));
+  assert.ok(escapesWorkspace('ls $HOME', d));
+  assert.ok(escapesWorkspace('cat /work/ws2/x', d));
+});

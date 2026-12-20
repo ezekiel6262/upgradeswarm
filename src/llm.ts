@@ -36,6 +36,8 @@ export interface ChatResult {
   model: string;
   promptTokens: number;
   completionTokens: number;
+  /** 'length' when the reply was cut off at the output-token limit. */
+  finishReason?: string;
   ms: number;
 }
 
@@ -61,11 +63,11 @@ export function shortModel(m: string): string {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export async function chat(cfg: LlmConfig, model: string, messages: Message[], tools?: ToolSpec[]): Promise<ChatResult> {
+export async function chat(cfg: LlmConfig, model: string, messages: Message[], tools?: ToolSpec[], maxTokens = cfg.maxTokens): Promise<ChatResult> {
   const body: Record<string, unknown> = {
     model,
     messages,
-    max_tokens: cfg.maxTokens,
+    max_tokens: maxTokens,
     temperature: cfg.temperature,
   };
   if (tools?.length) {
@@ -112,6 +114,7 @@ export async function chat(cfg: LlmConfig, model: string, messages: Message[], t
         model: json.model ?? model,
         promptTokens: json.usage?.prompt_tokens ?? 0,
         completionTokens: json.usage?.completion_tokens ?? 0,
+        finishReason: choice.finish_reason ?? undefined,
         ms: Date.now() - start,
       };
     } catch (err) {

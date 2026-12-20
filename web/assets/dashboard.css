@@ -87,10 +87,10 @@
 
 /* models */
 .models{display:grid;gap:12px}
-.mrow{display:grid;gap:5px}
+.mrow{display:grid;gap:5px;grid-template-columns:minmax(0,1fr);min-width:0}
 .mrow-h{display:flex;justify-content:space-between;gap:8px;font:12px var(--mono)}
-.mrow-h .nm{color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mrow-h .ct{color:var(--muted);white-space:nowrap}
+.mrow-h .nm{color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mrow-h .ct{color:var(--muted);white-space:nowrap;flex-shrink:0}
 .bar{height:8px;border-radius:99px;background:#1b1f2a;overflow:hidden}
 .bar i{display:block;height:100%;border-radius:inherit;background:var(--grad);transition:width .5s var(--ease)}
 .mrow.tier2 .bar i{background:linear-gradient(90deg,#f5a524,#a78bfa)}

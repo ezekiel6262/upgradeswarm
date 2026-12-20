@@ -1,6 +1,7 @@
 import type { Check } from './checks.js';
 import type { SwarmEvent } from './events.js';
 import type { RunSummary } from './swarm.js';
+import { TEST_FILE } from './workspace.js';
 
 export interface UsageStats {
   calls: number;
@@ -51,6 +52,10 @@ export function renderReport(sum: RunSummary, ctx: { repo: string; checks: Check
   const failed = results.filter((r) => r.kind === 'failed').length;
   const advisories = results.filter((r) => merged.has(r.task.id)).flatMap((r) => r.task.advisories);
   const behaviour = results.filter((r) => merged.has(r.task.id) && r.assertionChanges?.length);
+  const testEdits = results
+    .filter((r) => merged.has(r.task.id) && !r.assertionChanges?.length)
+    .map((r) => ({ r, files: (r.diff?.files ?? []).filter((f) => TEST_FILE.test(f)) }))
+    .filter((x) => x.files.length);
 
   const lines: string[] = [];
   lines.push('## UpgradeSwarm report', '');
@@ -69,6 +74,7 @@ export function renderReport(sum: RunSummary, ctx: { repo: string; checks: Check
     if (r.status === 'green' && !merged.has(r.task.id)) result = '⚠️ dropped at merge';
     if (merge?.resolved.includes(r.task.id)) result += ', re-resolved at merge';
     if (r.assertionChanges?.length) result += ' ⚠️ changed test expectations';
+    else if ((r.diff?.files ?? []).some((f) => TEST_FILE.test(f))) result += ' · edited test setup';
     const code = r.diff?.files.length ? `${r.diff.files.length} file(s), +${r.diff.added}/−${r.diff.removed}` : '–';
     lines.push(`| ${pk} | ${ver} | ${r.task.bump} | ${sec} | ${result} | ${code} | ${r.models.join(', ') || '–'} |`);
   }
@@ -102,6 +108,12 @@ export function renderReport(sum: RunSummary, ctx: { repo: string; checks: Check
     for (const r of behaviour) {
       lines.push(`**${r.task.title}**`, '', '```diff', ...r.assertionChanges!.slice(0, 12).map((l) => { const [f, rest] = [l.slice(0, l.indexOf(': ')), l.slice(l.indexOf(': ') + 2)]; return `${rest.slice(0, 1)} ${rest.slice(2)}    // ${f}`; }), '```', '');
     }
+  }
+  if (testEdits.length) {
+    lines.push('### Review: edited test files', '');
+    lines.push('These fixes changed test files but no assertions (for example, test setup that used a removed API). What the tests expect is unchanged; the diff is in the patch.', '');
+    for (const { r, files } of testEdits) lines.push(`- **${r.task.title}**: ${files.map((f) => `\`${f}\``).join(', ')}`);
+    lines.push('');
   }
   const endpoint = String(ctx.history.find((e) => e.type === 'run:start')?.endpoint ?? '');
   const via = /fireworks\.ai/.test(endpoint) ? 'Fireworks Nexus' : endpoint.replace(/^https?:\/\//, '').split('/')[0];

@@ -60,8 +60,9 @@ Guardrails are enforced in code, not left to the prompt:
 
 - `finish` is only accepted after UpgradeSwarm re-runs the checks itself and they pass.
 - The installed version is verified, so an agent cannot "fix" an upgrade by downgrading it.
-- `node_modules`, `.git` and the lockfile are read-only to the agent, and paths cannot escape the workspace.
-- `run_command` refuses package installs, network tools, git and destructive commands.
+- `node_modules`, `.git` and the lockfile are read-only to the agent, and its file tools cannot leave the workspace.
+- `run_command` refuses package installs, network tools, git, destructive commands, and commands that reference paths outside the workspace (`/…`, `~`, `$HOME`, `..`). This is a check on the command text, not an OS sandbox; for hard isolation, run UpgradeSwarm in CI or a container.
+- Test files that a fix edits are listed for review even when no assertion changed.
 - If a fix changes what a test *expects*, which usually means the new version behaves differently, the report marks it **⚠️ changed test expectations** and shows the exact before and after assertions. `--strict-tests` rejects test edits outright.
 - Your repository is never modified unless you pass `--apply` or `--pr`, and then only on a new branch.
 
@@ -161,14 +162,18 @@ The client is plain OpenAI-compatible `fetch` with no SDK. Behind a corporate pr
 
 | Project | Upgrades | Landed | Fixed by agents | Needs a human | Tests on merged branch | Wall time |
 |---|---|---|---|---|---|---|
-| `demo/acme-ledger` (included) | 10 (9 major) | **10** | 5 | 0 | 7/7 | 1m 33s |
-| [koa](https://github.com/koajs/koa) (real framework) | 9 (7 major) | **4** | 2 | 5 | **645/645** | 8m 27s |
+| `demo/acme-ledger` (included) | 10 (8 major) | **10** | 5 | 0 | 7/7 | 33.0s |
+| [koa](https://github.com/koajs/koa) (real framework) | 9 (7 major) | **5** | 3 | 4 | **645/645** | 5m 28s |
 
-On koa, UpgradeSwarm safely landed the four upgrades it could prove, and stopped on the five where the new major version **changes behaviour**: fresh 3, type-is 3, content-disposition 3, content-type 3 and statuses 3. For each of those it wrote a handoff note for the engineer. For example:
+Both runs used **Fireworks Nexus** with `model: "auto"`. Nexus routed 42 of 42 demo calls and 297 of 302 koa calls to `deepseek-v4p1-flash-1214-ultrafast`; the other 5 koa calls went to `glm-5p3`. Earlier runs on OpenAI models (gpt-4.1-mini, escalating to gpt-5.4-mini) took 1m 33s on the demo and landed 4 of 9 on koa in 8m 27s; those recordings are kept in [`docs/runs/openai/`](docs/runs/openai/).
 
-> `type-is` 3.0.0 changed from a callable export to a `TypeIs` class with instance methods like `request(req)` and `is(contentType)`…
+On koa, UpgradeSwarm landed the five upgrades it could prove, and stopped on the four where the new major version **changes behaviour**: content-disposition 3, content-type 3, fresh 3 and type-is 3. For each one it wrote a handoff note for the engineer. For example, content-type:
 
-During an earlier koa run, an agent made content-type pass by *rewriting a test expectation*. That led to the **changed test expectations** guard: fixes like that are now flagged with the exact before and after assertions, or rejected with `--strict-tests`. Those runs used OpenAI models (gpt-4.1-mini, escalating to gpt-5.4-mini). Full reports are in [`docs/runs/`](docs/runs/), and every run can be replayed: `node dist/cli.js replay docs/runs/koa.events.jsonl --speed 8`.
+> …that fixes the API break and 644/645 tests pass. The one remaining failure … asserts `req.charset === ''` for `'application/json; application/text; charset=utf-8'` — 2.x threw on that malformed header, but 3.x accepts it … That is a dependency behaviour change…
+
+The agent was one test away from green and did not rewrite the test. In an earlier run (on OpenAI models) an agent *did* make content-type pass by rewriting a test expectation. That led to the **changed test expectations** guard: fixes like that are now flagged with the exact before and after assertions, or rejected with `--strict-tests`. The statuses fix in the Nexus run edited a test's *setup* (a custom status code is now registered through `statuses.message`) without changing any assertion, and the report lists it under "edited test files" for review.
+
+Full reports are in [`docs/runs/`](docs/runs/), and every run can be replayed: `node dist/cli.js replay docs/runs/koa.events.jsonl --speed 8`.
 
 ## Outputs
 
@@ -198,7 +203,7 @@ Zero runtime dependencies.
 Under the buildathon rules (section 4), this project discloses material AI assistance:
 
 - **How it was built:** most of the code, tests, demo project and documentation were written with an AI coding assistant (Anthropic's Claude, in Claude Code) working under my direction. I chose the idea and scope, reviewed the output, and verified the results. All of it was built during the buildathon week.
-- **How it was tested:** during development, the fix agents ran on OpenAI models (gpt-4.1-mini, escalating to gpt-5.4-mini) and on an open-weight model through OpenRouter, because Nexus access wasn't set up yet. The default and intended runtime is Fireworks Nexus with `model: "auto"`.
+- **How it was tested:** during development, before Nexus access was set up, the fix agents ran on OpenAI models (gpt-4.1-mini, escalating to gpt-5.4-mini) and on an open-weight model through OpenRouter. The recorded runs shown on the website and in the Results table ran on Fireworks Nexus with `model: "auto"`.
 - **What the product does:** at runtime UpgradeSwarm is itself an AI system. Its fix agents are LLMs, and every change they make has to pass the project's own checks before it is accepted.
 
 ## Limitations and next steps

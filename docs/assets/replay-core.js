@@ -107,7 +107,7 @@
         break;
       case 'agent:checks':
         T.action = `run_checks ${ev.pass ? '✓' : '✗'}`;
-        feed(state, ev, ev.pass ? 'g' : 'r', `${id} · checks ${ev.pass ? 'passed' : 'failed'} (attempt ${ev.attempt})`);
+        feed(state, ev, ev.pass ? 'g' : 'r', `${id} · checks ${ev.pass ? 'passed' : 'failed'} ${ev.attempt ? `(attempt ${ev.attempt})` : `(merge)`}`);
         break;
       case 'agent:attempt-failed':
         feed(state, ev, 'a', `${id} · attempt ${ev.attempt} failed → escalating to a stronger model`);

@@ -65,7 +65,7 @@
         <img class="device-fallback" src="docs/dashboard.jpg" alt="" width="1440" height="900" fetchpriority="high">
       </div>
     </div>
-    <p class="footnote device-note">Recorded run, replayed at 20&times;. Recorded with OpenAI models (gpt-4.1-mini, escalating to gpt-5.4-mini); the default runtime is Fireworks Nexus Auto.</p>
+    <p class="footnote device-note">Recorded run on Fireworks Nexus (<code>model: "auto"</code>), replayed at 20&times;.</p>
   </div>
 </section>
 
@@ -102,7 +102,7 @@
       <ol class="stage-list">
         <li data-i="0"><span class="mono">01</span><div><h3>Baseline</h3><p>Copy the project into an isolated workspace, install and run its checks. If the tests don't pass before we touch anything, we refuse to run. No safety net, no run.</p></div></li>
         <li data-i="1"><span class="mono">02</span><div><h3>Scan</h3><p>Find outdated packages plus known security advisories. Security fixes go first. <code>@types/x</code> packages are grouped with their package.</p></div></li>
-        <li data-i="2"><span class="mono">03</span><div><h3>Swarm</h3><p>Each upgrade gets its own workspace, all in parallel. Passes? Done, zero AI calls. Fails? A fix agent reads the failure, learns the new API from the installed package, edits and re-runs the tests. If it can't, a stronger model takes attempt 2.</p></div></li>
+        <li data-i="2"><span class="mono">03</span><div><h3>Swarm</h3><p>Each upgrade gets its own workspace, all in parallel. Passes? Done, zero AI calls. Fails? A fix agent reads the failure, learns the new API from the installed package, edits and re-runs the tests. If it can't, a second attempt starts from its notes, on a stronger model if you pin a ladder.</p></div></li>
         <li data-i="3"><span class="mono">04</span><div><h3>Merge</h3><p>Combine every passing upgrade, one commit each, and re-run the tests on the combination. If two upgrades edited the same file, an agent reconciles them.</p></div></li>
         <li data-i="4"><span class="mono">05</span><div><h3>Deliver</h3><p>One pull request with a report: what changed and why, which advisories closed, which models were used, and a "Needs a human" section for anything it couldn't do safely.</p></div></li>
       </ol>
@@ -150,10 +150,10 @@
         <div class="big"><span class="extrude" data-text="645/645">645/645</span><small>tests passing on the merged branch</small></div>
         <dl class="mini">
           <div><dt>Upgrades</dt><dd>9 <small>(7 major)</small></dd></div>
-          <div><dt>Landed</dt><dd class="g">4</dd></div>
-          <div><dt>Fixed by agents</dt><dd>2</dd></div>
-          <div><dt>Needs a human</dt><dd class="r">5</dd></div>
-          <div><dt>Wall time</dt><dd>8m 27s</dd></div>
+          <div><dt>Landed</dt><dd class="g">5</dd></div>
+          <div><dt>Fixed by agents</dt><dd>3</dd></div>
+          <div><dt>Needs a human</dt><dd class="r">4</dd></div>
+          <div><dt>Wall time</dt><dd>5m 28s</dd></div>
         </dl>
         <a class="btn" href="dashboard.html?run=koa"><span class="play">&#9654;</span>Replay the koa run</a>
       </article>
@@ -165,18 +165,18 @@
           <div><dt>Advisories</dt><dd class="r">37</dd></div>
           <div><dt>Fixed by agents</dt><dd>5</dd></div>
           <div><dt>Needs a human</dt><dd>0</dd></div>
-          <div><dt>Wall time</dt><dd>1m 33s</dd></div>
+          <div><dt>Wall time</dt><dd>33.0s</dd></div>
         </dl>
         <a class="btn" href="dashboard.html?run=demo"><span class="play">&#9654;</span>Replay the demo run</a>
       </article>
     </div>
 
     <figure class="handoff">
-      <div class="handoff-head mono"><span class="hdot"></span>Needs a human &middot; <b>type-is</b> 2.1.0 &rarr; 3.0.0 &middot; real handoff note from the koa run</div>
-      <blockquote><p>"<code>type-is</code> 3.0.0 changed from a callable export to a <code>TypeIs</code> class with instance methods like <code>request(req)</code> and <code>is(contentType)</code>&hellip;"</p></blockquote>
-      <figcaption>On koa, UpgradeSwarm landed what it could prove and stopped where a new major version changes behaviour, leaving a note instead of guessing. That restraint is the point.</figcaption>
+      <div class="handoff-head mono"><span class="hdot"></span>Needs a human &middot; <b>content-type</b> 1.0.5 &rarr; 3.1.1 &middot; real handoff note from the koa run</div>
+      <blockquote><p>"&hellip;that fixes the API break and 644/645 tests pass. The one remaining failure &hellip; asserts <code>req.charset === ''</code> for <code>'application/json; application/text; charset=utf-8'</code>. 2.x threw on that malformed header, but 3.x accepts it&hellip; That is a dependency behaviour change&hellip;"</p></blockquote>
+      <figcaption>The agent was one test away from green, and it didn't rewrite the test. On koa, UpgradeSwarm landed what it could prove and stopped where a new major version changes behaviour, leaving a note instead of guessing. That restraint is the point.</figcaption>
     </figure>
-    <p class="footnote">Both runs are recordings. They used <b>OpenAI models (gpt-4.1-mini, escalating to gpt-5.4-mini)</b>, not Nexus. The default and intended runtime is Fireworks Nexus Auto.</p>
+    <p class="footnote">Both runs are recordings made on <b>Fireworks Nexus</b> with <code>model: "auto"</code>. Full reports: <a href="https://github.com/ezekiel6262/upgradeswarm/blob/main/docs/runs/koa.REPORT.md">koa</a>, <a href="https://github.com/ezekiel6262/upgradeswarm/blob/main/docs/runs/demo.REPORT.md">demo</a>.</p>
   </div>
 </section>
 
@@ -187,20 +187,22 @@
     <h2 id="fix-title">One agent, one upgrade, <em>one honest diff.</em></h2>
     <div class="fix-grid">
       <div class="diff tilt">
-        <div class="diff-head mono"><span>src/cli.js</span><span><i class="g">+1</i> <i class="r">-1</i></span></div>
-        <pre class="mono"><span class="ln r">- </span><span class="del">program.port</span>
-<span class="ln g">+ </span><span class="add">program.opts().port</span></pre>
-        <div class="diff-foot mono">commander 2.20.3 &rarr; 15.1.0 &middot; fixed in 1 file +1/-1 &middot; merged &middot; 6.3s</div>
+        <div class="diff-head mono"><span>src/ids.js</span><span><i class="g">+1</i> <i class="r">-1</i></span></div>
+        <pre class="mono"><span class="ln r">- </span><span class="del">const uuidv4 = require('uuid/v4');</span>
+<span class="ln g">+ </span><span class="add">const { v4: uuidv4 } = require('uuid');</span></pre>
+        <div class="diff-foot mono">uuid 3.4.0 &rarr; 14.0.3 &middot; fixed in 1 file +1/-1 &middot; merged &middot; 4.7s</div>
       </div>
       <ol class="tool-steps mono" aria-label="The agent's real tool calls for this fix">
-        <li><span class="t">read_file</span><span class="d">src/cli.js</span></li>
+        <li><span class="t">read_file</span><span class="d">src/ids.js</span></li>
+        <li><span class="t">read_file</span><span class="d">node_modules/uuid/package.json</span></li>
+        <li><span class="t">run_command</span><span class="d">node -e "console.log(Object.keys(require('uuid')))"</span></li>
         <li><span class="t">read_file</span><span class="d">test/ledger.test.js</span></li>
-        <li><span class="t">edit_file</span><span class="d">src/cli.js</span></li>
+        <li><span class="t">edit_file</span><span class="d">src/ids.js</span></li>
         <li class="ok"><span class="t">run_checks</span><span class="d">test &#10003;</span></li>
-        <li class="ok"><span class="t">finish</span><span class="d">"use program.opts() instead of direct properties"</span></li>
+        <li class="ok"><span class="t">finish</span><span class="d">"uuid v14 no longer exposes the uuid/v4 subpath"</span></li>
       </ol>
     </div>
-    <p class="footnote fix-note">Real tool calls from the recorded demo run (gpt-4.1-mini, attempt 1). Full toolset: <code>read_file</code> <code>search</code> <code>list_files</code> <code>edit_file</code> <code>write_file</code> <code>delete_file</code> <code>run_command</code> <code>run_checks</code> <code>finish</code> <code>give_up</code>.</p>
+    <p class="footnote fix-note">Real tool calls from the recorded Nexus demo run (some shortened). Nexus Auto routed all 6 model calls to deepseek-v4p1-flash (ultrafast), each under 1.2&nbsp;s. Full toolset: <code>read_file</code> <code>search</code> <code>list_files</code> <code>edit_file</code> <code>write_file</code> <code>delete_file</code> <code>run_command</code> <code>run_checks</code> <code>finish</code> <code>give_up</code>.</p>
   </div>
 </section>
 
@@ -213,7 +215,7 @@
       <article class="gcard tilt"><span class="gi">&#10003;</span><h3>An agent can't declare success.</h3><p>UpgradeSwarm re-runs your checks itself before accepting any fix.</p></article>
       <article class="gcard tilt"><span class="gi">&#8595;</span><h3>No downgrades.</h3><p>The installed version is verified, and npm audit "fixes" that go backwards are refused.</p></article>
       <article class="gcard tilt"><span class="gi">&#9888;</span><h3>Changed test expectations are flagged.</h3><p>If a fix changes what a test expects, the report shows the exact before and after assertions. With <code>--strict-tests</code>, such fixes are rejected.</p></article>
-      <article class="gcard tilt"><span class="gi">&#9635;</span><h3>Sandboxed.</h3><p>Lockfile, node_modules and .git are read-only to agents, with no network access or package installs, and paths can't escape the workspace.</p></article>
+      <article class="gcard tilt"><span class="gi">&#9635;</span><h3>Fenced in.</h3><p>Lockfile, node_modules and .git are read-only to agents. Shell commands that install packages, use the network or git, or point outside the workspace are refused. For hard isolation, run it in CI or a container.</p></article>
       <article class="gcard tilt"><span class="gi">&#9201;</span><h3>Hung tests can't stall it.</h3><p>Check timeouts scale to 5&times; the time the check took on the untouched project.</p></article>
       <article class="gcard tilt"><span class="gi">&#9711;</span><h3>Your repo is untouched.</h3><p>Unless you ask for a branch or PR.</p></article>
       <article class="gcard tilt wide"><span class="gi">&#9998;</span><h3>When it can't fix something, it says why.</h3><p>Every failed upgrade gets a short handoff note for the engineer.</p></article>
@@ -230,13 +232,13 @@
       <div class="nexus-copy">
         <p>A swarm is many small, mixed-difficulty AI calls running at once. Most upgrades need none, some need a one-line import fix, and a few need real reasoning.</p>
         <ul>
-          <li><b>Nexus Auto</b> (<code>model: "auto"</code>) routes each step to the cheapest model that can handle it, so trivial fixes don't pay frontier prices.</li>
-          <li>The <b>escalation ladder</b> sends a second attempt to a stronger model only when needed.</li>
-          <li><b>Speed is the product.</b> With ultra-fast open models, a 10-upgrade backlog clears in minutes while you watch.</li>
+          <li><b>Nexus Auto</b> (<code>model: "auto"</code>) picks the model for every step, so UpgradeSwarm never hard-codes one. In our runs it chose a fast open-weight model for almost every call.</li>
+          <li>A failed fix gets <b>one more attempt</b>, carrying the first attempt's notes. Pin an <b>escalation ladder</b> (<code>USWARM_MODELS=small,strong</code>) to send that retry to a stronger model.</li>
+          <li><b>Speed is the product.</b> With ultra-fast open models, the 10-upgrade demo backlog cleared in 33&nbsp;seconds.</li>
           <li>The dashboard shows <b>live model routing</b>: which model each agent was routed to, and the calls and tokens per model.</li>
         </ul>
       </div>
-      <div class="router" aria-label="Diagram: each step is routed by Nexus Auto to no model, a small model, or a stronger model">
+      <div class="router" aria-label="Diagram: upgrades that already pass need no model call; every other agent step is routed by Nexus Auto, mostly to a fast model">
         <svg viewBox="0 0 520 380" role="img">
           <defs>
             <linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#5b8cff"/></linearGradient>
@@ -266,14 +268,14 @@
             <text x="466" y="66" text-anchor="middle" font-size="12" fill="#3ecf8e">no call</text>
             <text x="466" y="84" text-anchor="middle" font-size="10" fill="#8a91a3">already passes</text>
             <rect x="420" y="164" width="92" height="52" rx="10" fill="#12151c" stroke="#5b8cff" stroke-opacity=".5"/>
-            <text x="466" y="186" text-anchor="middle" font-size="12" fill="#5b8cff">cheapest fit</text>
-            <text x="466" y="204" text-anchor="middle" font-size="10" fill="#8a91a3">one-line fixes</text>
+            <text x="466" y="186" text-anchor="middle" font-size="12" fill="#5b8cff">fast model</text>
+            <text x="466" y="204" text-anchor="middle" font-size="10" fill="#8a91a3">most steps</text>
             <rect x="420" y="284" width="92" height="52" rx="10" fill="#12151c" stroke="#f5a524" stroke-opacity=".5"/>
-            <text x="466" y="306" text-anchor="middle" font-size="12" fill="#f5a524">stronger</text>
-            <text x="466" y="324" text-anchor="middle" font-size="10" fill="#8a91a3">attempt 2 only</text>
+            <text x="466" y="306" text-anchor="middle" font-size="12" fill="#f5a524">other model</text>
+            <text x="466" y="324" text-anchor="middle" font-size="10" fill="#8a91a3">when routed</text>
           </g>
         </svg>
-        <p class="footnote">In the demo run, 5 upgrades needed no model call at all, and only chalk needed the escalation to a stronger model.</p>
+        <p class="footnote">In the demo run, 5 upgrades needed no model call at all, and Nexus Auto routed all 42 calls to deepseek-v4p1-flash (ultrafast). On koa it routed 297 calls there and 5 to glm-5p3. Every upgrade that landed did so on its first attempt; the four koa upgrades that needed a human failed two attempts each.</p>
       </div>
     </div>
   </div>
@@ -319,9 +321,9 @@ node dist/cli.js run ../your-service --ui --pr</pre>
 <pre class="mono"><span class="v">&#9670; UpgradeSwarm</span>  10 upgrades &middot; 37 security advisories &middot; 4 parallel workers
   axios        0.21.1 &rarr; 1.22.0   <span class="g">&#10003; clean</span>      <span class="r">24 advisories</span>
   uuid         3.4.0 &rarr; 14.0.3    <span class="g">&#10003; fixed</span>      require('uuid/v4') &rarr; require('uuid').v4
-  commander    2.20 &rarr; 15.1       <span class="g">&#10003; fixed</span>      program.port &rarr; program.opts().port
-  chalk        4.1.2 &rarr; 6.0.1     <span class="g">&#10003; fixed</span>      <span class="a">attempt 2 &middot; escalated to stronger model</span>
-  <span class="v">MERGE</span>        10 upgrades re-verified together &rarr; PR opened</pre>
+  commander    2.20 &rarr; 15.1       <span class="g">&#10003; fixed</span>      program.port &rarr; program.opts()
+  chalk        4.1.2 &rarr; 6.0.1     <span class="g">&#10003; fixed</span>      require('chalk') &rarr; require('chalk').default
+  <span class="v">MERGE</span>        10 upgrades re-verified together &rarr; 33.0s</pre>
     </div>
   </div>
 </section>
@@ -344,7 +346,7 @@ node dist/cli.js run ../your-service --ui --pr</pre>
       <a href="https://github.com/ezekiel6262/upgradeswarm#ai-assistance-disclosure">Built with AI coding assistance</a>
     </nav>
   </div>
-  <p class="footnote">Built for the Fireworks Ultra-fast Buildathon (Startup track). Replays on this site are recordings that used OpenAI models (gpt-4.1-mini, escalating to gpt-5.4-mini); the default runtime is Fireworks Nexus Auto.</p>
+  <p class="footnote">Built for the Fireworks Ultra-fast Buildathon (Startup track). Replays on this site are recordings of real runs on Fireworks Nexus (<code>model: "auto"</code>).</p>
 </footer>
 
 <script src="assets/landing.js" defer></script>

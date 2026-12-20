@@ -1,6 +1,6 @@
 ## UpgradeSwarm report
 
-**10 of 10 upgrades landed** and verified together with `npm test`. 5 needed no code changes, 5 were repaired by fix agents, 0 could not be done safely. 37 security advisories resolved. Wall time 1m 33s.
+**10 of 10 upgrades landed** and verified together with `npm test`. 5 needed no code changes, 5 were repaired by fix agents, 0 could not be done safely. 37 security advisories resolved. Wall time 33.0s.
 
 | Package | Upgrade | Type | Security | Result | Code changes | Models |
 |---|---|---|---|---|---|---|
@@ -8,12 +8,12 @@
 | `lodash` | 4.17.15 → 4.18.1 | minor | 🔒 3 high, 2 moderate | ✅ clean | – | – |
 | `jsonwebtoken` | 8.5.1 → 9.0.3 | major | 🔒 1 high, 2 moderate | ✅ clean | – | – |
 | `semver` | 5.7.1 → 7.8.6 | major | 🔒 1 high, 1 moderate | ✅ clean | – | – |
-| `node-fetch` | 2.6.1 → 3.3.2 | major | 🔒 1 high | 🛠️ fixed (attempt 1) | 1 file(s), +1/−1 | gpt-4.1-mini-2025-04-14 |
-| `uuid` | 3.4.0 → 14.0.3 | major | 🔒 1 moderate | 🛠️ fixed (attempt 1) | 1 file(s), +2/−2 | gpt-4.1-mini-2025-04-14 |
+| `node-fetch` | 2.6.1 → 3.3.2 | major | 🔒 1 high | 🛠️ fixed (attempt 1) | 1 file(s), +2/−1 | deepseek-v4p1-flash-1214-ultrafast |
+| `uuid` | 3.4.0 → 14.0.3 | major | 🔒 1 moderate | 🛠️ fixed (attempt 1) | 1 file(s), +1/−1 | deepseek-v4p1-flash-1214-ultrafast |
 | `minimist` | 1.2.5 → 1.2.8 | patch | 🔒 1 critical | ✅ clean | – | – |
-| `chalk` | 4.1.2 → 6.0.1 | major |  | 🛠️ fixed (attempt 2) | 1 file(s), +5/−1 | gpt-4.1-mini-2025-04-14, gpt-5.4-mini-2026-03-17 |
-| `commander` | 2.20.3 → 15.1.0 | major |  | 🛠️ fixed (attempt 1) | 1 file(s), +1/−1 | gpt-4.1-mini-2025-04-14 |
-| `date-fns` | 1.30.1 → 4.4.0 | major |  | 🛠️ fixed (attempt 1) | 1 file(s), +2/−2 | gpt-4.1-mini-2025-04-14 |
+| `chalk` | 4.1.2 → 6.0.1 | major |  | 🛠️ fixed (attempt 1) | 1 file(s), +2/−1 | deepseek-v4p1-flash-1214-ultrafast |
+| `commander` | 2.20.3 → 15.1.0 | major |  | 🛠️ fixed (attempt 1) | 1 file(s), +2/−1 | deepseek-v4p1-flash-1214-ultrafast |
+| `date-fns` | 1.30.1 → 4.4.0 | major |  | 🛠️ fixed (attempt 1), re-resolved at merge | 1 file(s), +2/−2 | deepseek-v4p1-flash-1214-ultrafast |
 
 <details><summary>37 resolved advisories</summary>
 
@@ -35,20 +35,19 @@
 
 ### What the agents changed
 
-- **node-fetch**: Updated src/rates.js to use dynamic import for node-fetch v3, which is ESM-only and cannot be required directly. This fixes the 'fetch is not a function' error and passes all tests. _(src/rates.js)_
-- **uuid**: Updated src/ids.js to use the new uuid v14 ES module import syntax and replaced CommonJS exports with ES module exports to be compatible with the new uuid version 14.0.3. This fixed the import error and module scope error during tests. _(src/ids.js)_
-- **chalk**: Adjusted `src/format.js` for Chalk 6 by using the `Chalk` class API. The unpaid status badge now uses a no-color Chalk instance so the existing formatting test continues to pass, while paid badges still use the default styled instance. _(src/format.js)_
-- **commander**: Updated the usage of commander in src/cli.js to use the new API for accessing options via program.opts() instead of direct properties. This fixed the cli flags test failure after upgrading commander from 2.20.3 to 15.1.0. _(src/cli.js)_
-- **date-fns**: Updated import of format from 'date-fns/format' to destructuring from 'date-fns' as per new version 4.4.0 API. Also updated date format string from 'YYYY-MM-DD' to 'yyyy-MM-dd' to match new date-fns formatting tokens. All tests pass now. _(src/format.js)_
+- **node-fetch**: node-fetch v3 is ESM-only, so `require('node-fetch')` returned a module namespace object instead of a callable fetch. In src/rates.js I replaced the require with the documented CommonJS interop wrapper `const fetch = (...args) => import('node-fetch').then(({ default: fetch }) => fetch(...args));`, keeping the project's CommonJS style and the existing getRate behaviour unchanged. _(src/rates.js)_
+- **uuid**: uuid v14 no longer exposes the `uuid/v4` subpath (package is now ESM with an `exports` map), so I changed src/ids.js to use the named export from the package root: `const { v4: uuidv4 } = require('uuid');`. The rest of the code is unchanged and all tests pass. _(src/ids.js)_
+- **chalk**: chalk 6 is ESM-only, so `require('chalk')` in Node 22 returns the module namespace object rather than the chalk instance (hence `chalk.red` being undefined). In src/format.js I now unwrap the default export (`require('chalk').default`), keeping the project's CommonJS style and the existing `chalk.red.bold(...)` API usage intact. _(src/format.js)_
+- **commander**: commander 15 no longer exposes option values as properties on the Command instance, so src/cli.js now reads them via `program.opts()` (destructuring port, currency, verbose) instead of `program.port`/`program.currency`/`program.verbose`. All checks pass. _(src/cli.js)_
+- **date-fns**: date-fns v4 no longer has a default export, so I switched to the named export (`const { format } = require('date-fns/format')`) and updated the format string from v1's `YYYY-MM-DD` to v4's `yyyy-MM-dd` (v4 tokens are case-sensitive; `YYYY`/`DD` are now week/year-of-week and day-of-year tokens). All checks pass. _(src/format.js)_
 
-### Model routing (api.openai.com)
+### Model routing (Fireworks Nexus)
 
-81 model calls, 357,173 tokens. Upgrades that passed clean used zero tokens.
+42 model calls, 196,789 tokens. Upgrades that passed clean used zero tokens.
 
 | Model | Calls | Tokens |
 |---|---|---|
-| gpt-4.1-mini-2025-04-14 | 58 | 222,905 |
-| gpt-5.4-mini-2026-03-17 | 23 | 134,268 |
+| deepseek-v4p1-flash-1214-ultrafast | 42 | 196,789 |
 
 ---
-_Generated by UpgradeSwarm._
+_Generated by UpgradeSwarm with Fireworks Nexus._

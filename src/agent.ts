@@ -80,6 +80,20 @@ function isProtected(root: string, abs: string): boolean {
 
 const BLOCKED_CMD = /\b(npm|npx|yarn|pnpm|bun)\s+(i|install|add|ci|update|uninstall|remove|publish)\b|\b(curl|wget|ssh|scp|sudo|git)\b|rm\s+-[a-z]*r[a-z]*\s+[\/~]|>\s*\/(?!dev\/null)/;
 
+/**
+ * Best-effort guard for run_command: refuse commands that point outside the workspace
+ * (absolute paths elsewhere, ~, $HOME, or ..). This checks the command text; it is not an OS sandbox.
+ */
+export function escapesWorkspace(command: string, dir: string): string | null {
+  if (/(^|[\s'"=:(])~(\/|\s|$)|\$\{?HOME\b|(^|[\s'"=:(/])\.\.(\/|\s|$|['"])/.test(command)) return 'paths outside the workspace';
+  for (const m of command.matchAll(/(?:^|[\s'"=:(<>|;&])(\/[^\s'";|&()<>]*)/g)) {
+    const p = m[1].replace(/\/+$/, '') || '/';
+    if (p === '/dev/null' || p === dir || p.startsWith(dir + '/')) continue;
+    return p;
+  }
+  return null;
+}
+
 const TEXT_SKIP =/\.(png|jpe?g|gif|ico|woff2?|ttf|zip|gz|map|lock)$/i;
 
 function walk(root: string, start: string, includeNodeModules: boolean, limit: number, out: string[] = []): string[] {
@@ -202,12 +216,14 @@ ${ctx.failure}`;
   const versionsIntact = () =>
     task.packages.every((p) => installedVersion(dir, p.name) === p.to);
 
+  let maxTokens = ctx.llm.maxTokens;
+  let truncations = 0;
   for (let step = 1; step <= ctx.maxSteps; step++) {
     if (ctx.deadline && Date.now() > ctx.deadline) {
       return { ok: false, summary: await diagnose(ctx, messages, 'Stopped at the per-upgrade time limit.'), steps: step - 1, models: [...models] };
     }
     compact(messages);
-    const res = await chat(ctx.llm, ctx.model, messages, TOOLS);
+    const res = await chat(ctx.llm, ctx.model, messages, TOOLS, maxTokens);
     models.add(shortModel(res.model));
     bus.emit('llm:call', {
       taskId: task.id,
@@ -223,6 +239,13 @@ ${ctx.failure}`;
     messages.push({ role: 'assistant', content: msg.content ?? '', tool_calls: msg.tool_calls });
 
     if (!msg.tool_calls?.length) {
+      // A reply cut off at the output limit is not a decision to stop: give it more room and ask for smaller steps.
+      if (res.finishReason === 'length' && truncations++ < 3) {
+        maxTokens = Math.min(maxTokens * 2, 16_384);
+        messages[messages.length - 1] = { role: 'assistant', content: '(reply cut off at the output limit)' };
+        messages.push({ role: 'user', content: 'Your last reply hit the output limit before any tool call. Keep reasoning short and make one small edit_file change at a time.' });
+        continue;
+      }
       if (nudges++ >= 2) return { ok: false, summary: `Model stopped without finishing: ${(msg.content ?? '').slice(0, 300)}`, steps: step, models: [...models] };
       messages.push({ role: 'user', content: 'Continue using the tools. Call run_checks to verify, then finish (or give_up).' });
       continue;
@@ -314,6 +337,8 @@ ${ctx.failure}`;
           case 'run_command': {
             const command = String(args.command ?? '');
             if (BLOCKED_CMD.test(command)) throw new Error('installing packages, network access, git and destructive commands are not allowed here');
+            const outside = escapesWorkspace(command, dir);
+            if (outside) throw new Error(`commands must stay inside the workspace (refused: ${outside}); use relative paths`);
             const r = await exec(command, { cwd: dir, timeoutMs: 60_000 });
             out = `exit ${r.code}${r.timedOut ? ' (timed out)' : ''}\n${clip(r.output, 6000)}`;
             break;
