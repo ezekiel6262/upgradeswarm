@@ -71,3 +71,8 @@ runs:
         echo "pr-url=$url" >> "$GITHUB_OUTPUT"
         report=$(ls -t "$RUNNER_TEMP"/upgradeswarm/runs/*/REPORT.md 2>/dev/null | head -1)
         if [ -n "$report" ]; then cat "$report" >> "$GITHUB_STEP_SUMMARY"; fi
+        if grep -q 'Opening the pull request failed' "$RUNNER_TEMP/upgradeswarm.log"; then
+          branch=$(grep -oE 'branch \S+ created' "$RUNNER_TEMP/upgradeswarm.log" | tail -1 | cut -d' ' -f2)
+          echo "::error title=UpgradeSwarm could not open the pull request::The upgrades were pushed to branch $branch, but GitHub refused to open the pull request. New repositories block this by default: in Settings > Actions > General > Workflow permissions, enable 'Allow GitHub Actions to create and approve pull requests', then re-run. Or open it yourself: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$branch?expand=1"
+          exit 1
+        fi
