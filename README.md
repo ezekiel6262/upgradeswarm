@@ -186,7 +186,8 @@ src/agent.ts      the tool-using fix agent and its guardrails
 src/merge.ts      integration branch, conflict reconciliation
 src/llm.ts        OpenAI-compatible client for Nexus (retries, routing capture)
 src/server.ts     live dashboard (SSE)
-web/index.html    dashboard UI
+web/              live dashboard UI (served by --ui)
+docs/             website: landing page, replay dashboard, recorded runs
 demo/acme-ledger  demo project with real breaking upgrades
 ```
 

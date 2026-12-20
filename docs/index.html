@@ -1,118 +1,353 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>UpgradeSwarm: AI agents that clear your dependency backlog</title>
-<meta name="description" content="A swarm of AI agents that upgrades your dependencies, fixes what breaks, and proves it with your own test suite. Powered by Fireworks Nexus.">
-<style>
-  :root { --bg: #0b0d12; --panel: #12151c; --line: #232836; --text: #e6e8ee; --muted: #8a91a3; --green: #3ecf8e; --amber: #f5a524; --red: #f2555a; --violet: #a78bfa; --blue: #5b8cff; }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
-  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
-  nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
-  .logo { font-weight: 700; font-size: 18px; }
-  .logo b { color: var(--violet); }
-  nav a { color: var(--muted); text-decoration: none; font-size: 14px; }
-  nav a:hover { color: var(--text); }
-  .hero { padding: 56px 0 36px; }
-  h1 { font-size: 46px; line-height: 1.1; margin: 0 0 18px; letter-spacing: -.5px; max-width: 820px; }
-  h1 em { font-style: normal; background: linear-gradient(90deg, var(--violet), var(--blue)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .lede { color: var(--muted); font-size: 19px; max-width: 720px; margin: 0 0 30px; }
-  .ctas { display: flex; gap: 12px; flex-wrap: wrap; }
-  .btn { display: inline-block; padding: 12px 18px; border-radius: 10px; text-decoration: none; font-weight: 600; font-size: 15px; border: 1px solid var(--line); color: var(--text); background: var(--panel); }
-  .btn.primary { background: var(--violet); border-color: var(--violet); color: #0b0d12; }
-  .btn:hover { filter: brightness(1.1); }
-  .shot { display: block; width: 100%; border: 1px solid var(--line); border-radius: 12px; margin: 44px 0 10px; }
-  .caption { color: var(--muted); font-size: 13px; text-align: center; }
-  h2 { font-size: 26px; margin: 64px 0 14px; }
-  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
-  .card h3 { margin: 0 0 6px; font-size: 16px; }
-  .card p { margin: 0; color: var(--muted); font-size: 14.5px; }
-  .n { color: var(--violet); font-weight: 700; font-size: 13px; letter-spacing: .6px; }
-  table { width: 100%; border-collapse: collapse; font-size: 14.5px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); }
-  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
-  tr:last-child td { border-bottom: 0; }
-  td b { color: var(--green); }
-  td a { color: var(--blue); }
-  .note { color: var(--muted); font-size: 14.5px; margin-top: 14px; }
-  blockquote { margin: 14px 0 0; padding: 12px 16px; border-left: 3px solid var(--amber); background: var(--panel); color: var(--muted); font-size: 14.5px; border-radius: 0 8px 8px 0; }
-  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-  pre { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; overflow-x: auto; font-size: 13.5px; line-height: 1.55; }
-  .k { color: var(--violet); }
-  .c { color: var(--muted); }
-  ul.guard { padding-left: 20px; color: var(--muted); }
-  ul.guard b { color: var(--text); font-weight: 600; }
-  footer { color: var(--muted); font-size: 13px; padding: 60px 0 40px; border-top: 1px solid var(--line); margin-top: 70px; }
-  footer a { color: var(--muted); }
-  @media (max-width: 800px) { h1 { font-size: 34px; } .grid3 { grid-template-columns: 1fr; } }
-</style>
+<meta name="claude:search" content="Dark, editorial landing page for UpgradeSwarm, a developer tool that uses parallel AI agents to upgrade npm dependencies and verify them with the project's own tests. Features a 3D swarm hero, scroll-driven layered pipeline illustration, results, guardrails and setup code. Links to a replay dashboard of recorded runs.">
+<link rel="artifact-thumbnail" href="og.png">
+<meta name="description" content="UpgradeSwarm is a CLI and GitHub Action that gives every outdated or vulnerable package its own workspace and AI fix agent, re-runs your own tests, and delivers one pull request. Runs on Fireworks Nexus.">
+<meta property="og:title" content="UpgradeSwarm: AI agents that clear your dependency backlog">
+<meta property="og:description" content="A swarm of AI agents that upgrades your dependencies, fixes what breaks, and proves it with your own test suite.">
+<meta property="og:image" content="/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b0d12">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/landing.css">
 </head>
 <body>
-<div class="wrap">
-  <nav>
-    <div class="logo">Upgrade<b>Swarm</b></div>
-    <div><a href="https://github.com/ezekiel6262/upgradeswarm">GitHub →</a></div>
+<div class="ambient" aria-hidden="true"></div>
+<div class="scroll-progress" aria-hidden="true"><i></i></div>
+
+<header class="nav" id="top">
+  <a class="wordmark" href="/" aria-label="UpgradeSwarm home">
+    <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="wg" x1="0" x2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#5b8cff"/></linearGradient></defs><circle cx="4" cy="12" r="2.6" fill="url(#wg)"/><path d="M6.5 12C11 12 11 5 15.5 5M6.5 12h9M6.5 12C11 12 11 19 15.5 19" stroke="url(#wg)" stroke-width="1.4" fill="none"/><circle cx="17.5" cy="5" r="2" fill="#3ecf8e"/><circle cx="17.5" cy="12" r="2" fill="#3ecf8e"/><circle cx="17.5" cy="19" r="2" fill="#f5a524"/></svg>
+    <span>Upgrade<b>Swarm</b></span>
+  </a>
+  <nav aria-label="Primary">
+    <a href="#how">How it works</a>
+    <a href="#results">Results</a>
+    <a href="https://github.com/ezekiel6262/upgradeswarm#readme">Docs</a>
+    <a href="https://github.com/ezekiel6262/upgradeswarm" class="gh">GitHub</a>
   </nav>
+  <span class="pill nav-badge"><span class="dot"></span>Built for the Fireworks Ultra-fast Buildathon</span>
+</header>
 
-  <section class="hero">
-    <h1>Your dependency backlog, <em>cleared by a swarm of AI agents</em>, and proven by your own tests.</h1>
-    <p class="lede">Every team has Dependabot PRs nobody merges: major versions that break code, with security fixes stuck behind them. UpgradeSwarm gives every upgrade its own workspace and fix agent, all running in parallel, and opens one pull request containing only what passed your checks together.</p>
+<main>
+<!-- ============ HERO ============ -->
+<section class="hero" aria-labelledby="hero-title">
+  <canvas id="swarm3d" aria-hidden="true"></canvas>
+  <div class="hero-floor" aria-hidden="true"></div>
+  <div class="hero-copy">
+    <span class="pill"><span class="dot"></span>CLI + GitHub Action &middot; runs on Fireworks Nexus</span>
+    <h1 id="hero-title">Your dependency backlog,<br><em>cleared by a swarm.</em></h1>
+    <p class="lede">A swarm of AI agents that upgrades your dependencies, fixes what breaks, and proves it with your own test suite. Then it hands you one pull request.</p>
     <div class="ctas">
-      <a class="btn primary" href="dashboard.html?run=koa">▶ Watch it on koa (real framework)</a>
-      <a class="btn" href="dashboard.html?run=demo">▶ Watch the 10/10 demo</a>
-      <a class="btn" href="https://github.com/ezekiel6262/upgradeswarm">View the code</a>
+      <a class="btn primary" href="dashboard.html?run=koa"><span class="play">&#9654;</span>Watch it run on koa</a>
+      <a class="btn" href="dashboard.html?run=demo">Watch the 10/10 demo</a>
+      <a class="btn ghost" href="https://github.com/ezekiel6262/upgradeswarm">View on GitHub</a>
     </div>
-    <a href="dashboard.html?run=demo"><img class="shot" src="dashboard.png" alt="UpgradeSwarm dashboard: 10 of 10 upgrades landed, 37 security advisories resolved"></a>
-    <div class="caption">The live dashboard. The buttons above replay recorded runs in your browser.</div>
-  </section>
-
-  <h2>How it works</h2>
-  <div class="grid3">
-    <div class="card"><div class="n">01 · BASELINE</div><h3>Prove it's green first</h3><p>An isolated copy of your project is installed and tested before anything changes. No safety net, no run.</p></div>
-    <div class="card"><div class="n">02 · SWARM</div><h3>One agent per upgrade</h3><p>Upgrades that already pass cost zero tokens. Broken ones get a fix agent that learns the new API from the installed package and edits until your checks pass.</p></div>
-    <div class="card"><div class="n">03 · MERGE</div><h3>Verified together</h3><p>Green upgrades are combined, one commit each, and re-tested as a whole. When two upgrades collide, an agent reconciles them. The result is one PR.</p></div>
   </div>
 
-  <h2>Results</h2>
-  <table>
-    <tr><th>Project</th><th>Upgrades</th><th>Landed</th><th>Needs a human</th><th>Tests on merged branch</th><th>Time</th><th></th></tr>
-    <tr><td>demo/acme-ledger</td><td>10 (9 major, 37 advisories)</td><td><b>10</b></td><td>0</td><td>7 / 7</td><td>1m 33s</td><td><a href="dashboard.html?run=demo">replay</a></td></tr>
-    <tr><td><a href="https://github.com/koajs/koa">koa</a></td><td>9 (7 major)</td><td><b>4</b></td><td>5, with handoff notes</td><td><b>645 / 645</b></td><td>8m 27s</td><td><a href="dashboard.html?run=koa">replay</a></td></tr>
-  </table>
-  <p class="note">On koa it landed what it could prove and <b>stopped</b> where a new major version changes behaviour, leaving a note for the engineer instead of guessing:</p>
-  <blockquote>"<code>type-is</code> 3.0.0 changed from a callable export to a <code>TypeIs</code> class with instance methods like <code>request(req)</code> and <code>is(contentType)</code>…"</blockquote>
-  <p class="note">Recorded runs used OpenAI models (gpt-4.1-mini, escalating to gpt-5.4-mini). The default runtime is Fireworks Nexus Auto.</p>
+  <div class="device-wrap" id="device">
+    <div class="device">
+      <div class="device-bar">
+        <span class="lights"><i></i><i></i><i></i></span>
+        <span class="url mono">upgradeswarm --ui &middot; demo/acme-ledger</span>
+        <span class="replay-tag">Replay of a recorded run</span>
+      </div>
+      <div class="device-screen">
+        <iframe id="heroReplay" title="UpgradeSwarm dashboard replaying a recorded run of the demo project" loading="lazy" data-src="dashboard.html?run=demo&amp;speed=20&amp;embed=1&amp;loop=1"></iframe>
+        <img class="device-fallback" src="docs/dashboard.jpg" alt="" width="1440" height="900" fetchpriority="high">
+      </div>
+    </div>
+    <p class="footnote device-note">Recorded run, replayed at 20&times;. Recorded with OpenAI models (gpt-4.1-mini, escalating to gpt-5.4-mini); the default runtime is Fireworks Nexus Auto.</p>
+  </div>
+</section>
 
-  <h2>Guardrails in code, not in a prompt</h2>
-  <ul class="guard">
-    <li><b>An agent can't declare success.</b> UpgradeSwarm re-runs your checks itself before accepting a fix.</li>
-    <li><b>No downgrades.</b> The installed version is verified, and npm audit "fixes" that go backwards are refused.</li>
-    <li><b>Test expectation changes are flagged</b> with the exact before and after assertions, or rejected with <code>--strict-tests</code>.</li>
-    <li><b>Sandboxed.</b> The lockfile, node_modules and .git are read-only, there's no network or package installs, and paths can't escape the workspace.</li>
-    <li><b>Your repo is untouched</b> unless you ask for a branch or PR.</li>
-  </ul>
+<!-- ============ PROBLEM ============ -->
+<section class="problem section" aria-labelledby="problem-title">
+  <div class="stage">
+    <div class="kicker">01 &middot; The backlog</div>
+    <h2 id="problem-title">Every team has a pile of upgrade PRs <em>nobody merges.</em></h2>
+    <div class="problem-grid">
+      <div class="stale-list" aria-label="Illustration: stale automated upgrade pull requests">
+        <div class="stale-head mono"><span>Pull requests</span><span>is:open label:dependencies</span></div>
+        <div class="stale-row"><span class="pr-ico">&#8853;</span><span class="pr-t">Bump <b>axios</b> from 0.21.1 to 1.22.0</span><span class="chk bad">&#10005; checks failing</span></div>
+        <div class="stale-row"><span class="pr-ico">&#8853;</span><span class="pr-t">Bump <b>commander</b> from 2.20.3 to 15.1.0</span><span class="chk bad">&#10005; checks failing</span></div>
+        <div class="stale-row"><span class="pr-ico">&#8853;</span><span class="pr-t">Bump <b>uuid</b> from 3.4.0 to 14.0.3</span><span class="chk bad">&#10005; checks failing</span></div>
+        <div class="stale-row"><span class="pr-ico">&#8853;</span><span class="pr-t">Bump <b>date-fns</b> from 1.30.1 to 4.4.0</span><span class="chk bad">&#10005; checks failing</span></div>
+        <div class="stale-row"><span class="pr-ico">&#8853;</span><span class="pr-t">Bump <b>chalk</b> from 4.1.2 to 6.0.1</span><span class="chk bad">&#10005; checks failing</span></div>
+        <div class="stale-row dim"><span class="pr-ico">&#8853;</span><span class="pr-t">Bump <b>node-fetch</b> from 2.6.1 to 3.3.2</span><span class="chk">&#9711; waiting for review</span></div>
+      </div>
+      <ol class="pains">
+        <li><span class="n mono">A</span><div><h3>Major versions break code.</h3><p>A package goes ESM-only, renames an export or changes a function signature. Someone has to read the changelog and rewrite every call site.</p></div></li>
+        <li><span class="n mono">B</span><div><h3>Security fixes get stuck behind them.</h3><p>A critical vulnerability fix often needs the breaking major version.</p></div></li>
+        <li><span class="n mono">C</span><div><h3>A human does it one package at a time.</h3><p>It takes days per quarter, per service.</p></div></li>
+      </ol>
+    </div>
+  </div>
+</section>
 
-  <h2>Why Fireworks Nexus</h2>
-  <p class="note" style="font-size:16px">A swarm is a lot of small, mixed-difficulty model calls running at once. Most upgrades need none, some need a one-line import fix, and a few need real reasoning. Nexus Auto (<code>model: "auto"</code>) routes each turn to the cheapest model that can handle it, and an escalation ladder sends a second attempt to a stronger model only when the first fails. The dashboard shows the routing live.</p>
+<!-- ============ HOW IT WORKS (sticky 3D layer stack) ============ -->
+<section class="how" id="how" aria-labelledby="how-title">
+  <div class="how-sticky">
+    <div class="how-copy">
+      <div class="kicker">02 &middot; How it works</div>
+      <h2 id="how-title">Five stages. <em>One pull request.</em></h2>
+      <ol class="stage-list">
+        <li data-i="0"><span class="mono">01</span><div><h3>Baseline</h3><p>Copy the project into an isolated workspace, install and run its checks. If the tests don't pass before we touch anything, we refuse to run. No safety net, no run.</p></div></li>
+        <li data-i="1"><span class="mono">02</span><div><h3>Scan</h3><p>Find outdated packages plus known security advisories. Security fixes go first. <code>@types/x</code> packages are grouped with their package.</p></div></li>
+        <li data-i="2"><span class="mono">03</span><div><h3>Swarm</h3><p>Each upgrade gets its own workspace, all in parallel. Passes? Done, zero AI calls. Fails? A fix agent reads the failure, learns the new API from the installed package, edits and re-runs the tests. If it can't, a stronger model takes attempt 2.</p></div></li>
+        <li data-i="3"><span class="mono">04</span><div><h3>Merge</h3><p>Combine every passing upgrade, one commit each, and re-run the tests on the combination. If two upgrades edited the same file, an agent reconciles them.</p></div></li>
+        <li data-i="4"><span class="mono">05</span><div><h3>Deliver</h3><p>One pull request with a report: what changed and why, which advisories closed, which models were used, and a "Needs a human" section for anything it couldn't do safely.</p></div></li>
+      </ol>
+    </div>
+    <div class="stack-scene" aria-hidden="true">
+      <div class="stack" id="stack">
+        <!-- plate 5: deliver -->
+        <div class="plate" data-i="4" style="--i:4"><div class="plate-face">
+          <span class="plate-label mono">05 deliver</span>
+          <svg viewBox="0 0 300 200"><rect x="40" y="34" width="220" height="132" rx="12" fill="#12151c" stroke="#3ecf8e" stroke-opacity=".6"/><circle cx="66" cy="62" r="9" fill="none" stroke="#3ecf8e" stroke-width="2"/><path d="M66 71v26M66 97a9 9 0 1 0 .1 0" stroke="#3ecf8e" stroke-width="2" fill="none"/><rect x="88" y="55" width="120" height="9" rx="4" fill="#e6e8ee" opacity=".85"/><rect x="88" y="72" width="80" height="7" rx="3.5" fill="#8a91a3" opacity=".6"/><g fill="#3ecf8e"><rect x="88" y="96" width="140" height="6" rx="3" opacity=".7"/><rect x="88" y="110" width="110" height="6" rx="3" opacity=".5"/><rect x="88" y="124" width="126" height="6" rx="3" opacity=".35"/></g><rect x="88" y="140" width="70" height="14" rx="7" fill="#f2555a" opacity=".25"/><text x="123" y="150.5" text-anchor="middle" font-family="monospace" font-size="8" fill="#f2555a">needs a human</text></svg>
+        </div></div>
+        <!-- plate 4: merge -->
+        <div class="plate" data-i="3" style="--i:3"><div class="plate-face">
+          <span class="plate-label mono">04 merge</span>
+          <svg viewBox="0 0 300 200"><g stroke-width="2.2" fill="none" stroke-linecap="round"><path d="M30 40 C140 40 150 100 250 100" stroke="#3ecf8e"/><path d="M30 70 C140 70 150 100 250 100" stroke="#3ecf8e" opacity=".8"/><path d="M30 100 H250" stroke="#3ecf8e" opacity=".9"/><path d="M30 130 C140 130 150 100 250 100" stroke="#f5a524"/><path d="M30 160 C140 160 150 100 250 100" stroke="#3ecf8e" opacity=".7"/></g><g fill="#0b0d12" stroke="#e6e8ee" stroke-width="2"><circle cx="30" cy="40" r="6"/><circle cx="30" cy="70" r="6"/><circle cx="30" cy="100" r="6"/><circle cx="30" cy="130" r="6"/><circle cx="30" cy="160" r="6"/></g><circle cx="140" cy="118" r="11" fill="#f5a524" opacity=".18"/><circle cx="250" cy="100" r="13" fill="#3ecf8e"/><path d="M244 100l4 4 8-8" stroke="#0b0d12" stroke-width="2.5" fill="none"/></svg>
+        </div></div>
+        <!-- plate 3: swarm -->
+        <div class="plate" data-i="2" style="--i:2"><div class="plate-face">
+          <span class="plate-label mono">03 swarm</span>
+          <svg viewBox="0 0 300 200"><g id="tiles"></g></svg>
+        </div></div>
+        <!-- plate 2: scan -->
+        <div class="plate" data-i="1" style="--i:1"><div class="plate-face">
+          <span class="plate-label mono">02 scan</span>
+          <svg viewBox="0 0 300 200"><g font-family="monospace" font-size="10"><g transform="translate(36 38)"><rect width="228" height="20" rx="5" fill="#f2555a" opacity=".14"/><text x="10" y="14" fill="#e6e8ee">minimist</text><text x="218" y="14" text-anchor="end" fill="#f2555a">critical</text></g><g transform="translate(36 64)"><rect width="228" height="20" rx="5" fill="#f2555a" opacity=".1"/><text x="10" y="14" fill="#e6e8ee">axios</text><text x="218" y="14" text-anchor="end" fill="#f2555a">24 advisories</text></g><g transform="translate(36 90)"><rect width="228" height="20" rx="5" fill="#171b24"/><text x="10" y="14" fill="#e6e8ee">uuid</text><text x="218" y="14" text-anchor="end" fill="#f5a524">major</text></g><g transform="translate(36 116)"><rect width="228" height="20" rx="5" fill="#171b24"/><text x="10" y="14" fill="#e6e8ee">commander</text><text x="218" y="14" text-anchor="end" fill="#f5a524">major</text></g><g transform="translate(36 142)"><rect width="228" height="20" rx="5" fill="#171b24"/><text x="10" y="14" fill="#8a91a3">+ 6 more</text></g></g></svg>
+        </div></div>
+        <!-- plate 1: baseline -->
+        <div class="plate" data-i="0" style="--i:0"><div class="plate-face">
+          <span class="plate-label mono">01 baseline</span>
+          <svg viewBox="0 0 300 200"><path d="M150 32l54 20v40c0 36-24 60-54 72-30-12-54-36-54-72V52z" fill="#12151c" stroke="#5b8cff" stroke-width="2"/><path d="M128 100l15 15 30-32" stroke="#3ecf8e" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><text x="150" y="186" text-anchor="middle" font-family="monospace" font-size="10" fill="#8a91a3">npm test &#10003; on the untouched copy</text></svg>
+        </div></div>
+      </div>
+    </div>
+  </div>
+</section>
 
-  <h2>Try it</h2>
-<pre><span class="c"># CLI</span>
-git clone https://github.com/ezekiel6262/upgradeswarm && cd upgradeswarm
-npm install && npm run build
-<span class="k">export</span> NEXUS_API_KEY=...
-node dist/cli.js run ../your-service --ui --pr
+<!-- ============ RESULTS ============ -->
+<section class="results section" id="results" aria-labelledby="results-title">
+  <div class="stage">
+    <div class="kicker">03 &middot; Results</div>
+    <h2 id="results-title">It lands what it can <em>prove</em>, and stops where it can't.</h2>
+    <div class="result-cards">
+      <article class="rcard koa">
+        <header><span class="mono">koa</span><span class="tag">real, widely used Node.js web framework</span></header>
+        <div class="big"><span class="extrude" data-text="645/645">645/645</span><small>tests passing on the merged branch</small></div>
+        <dl class="mini">
+          <div><dt>Upgrades</dt><dd>9 <small>(7 major)</small></dd></div>
+          <div><dt>Landed</dt><dd class="g">4</dd></div>
+          <div><dt>Fixed by agents</dt><dd>2</dd></div>
+          <div><dt>Needs a human</dt><dd class="r">5</dd></div>
+          <div><dt>Wall time</dt><dd>8m 27s</dd></div>
+        </dl>
+        <a class="btn" href="dashboard.html?run=koa"><span class="play">&#9654;</span>Replay the koa run</a>
+      </article>
+      <article class="rcard demo">
+        <header><span class="mono">demo/acme-ledger</span><span class="tag">purpose-built demo</span></header>
+        <div class="big"><span class="extrude" data-text="10/10">10/10</span><small>upgrades landed, 7/7 tests on the merged branch</small></div>
+        <dl class="mini">
+          <div><dt>Upgrades</dt><dd>10 <small>(8 major)</small></dd></div>
+          <div><dt>Advisories</dt><dd class="r">37</dd></div>
+          <div><dt>Fixed by agents</dt><dd>5</dd></div>
+          <div><dt>Needs a human</dt><dd>0</dd></div>
+          <div><dt>Wall time</dt><dd>1m 33s</dd></div>
+        </dl>
+        <a class="btn" href="dashboard.html?run=demo"><span class="play">&#9654;</span>Replay the demo run</a>
+      </article>
+    </div>
 
-<span class="c"># or every Monday, as a GitHub Action</span>
-- uses: ezekiel6262/upgradeswarm@main
-  with:
-    api-key: ${{ secrets.NEXUS_API_KEY }}</pre>
+    <figure class="handoff">
+      <div class="handoff-head mono"><span class="hdot"></span>Needs a human &middot; <b>type-is</b> 2.1.0 &rarr; 3.0.0 &middot; real handoff note from the koa run</div>
+      <blockquote><p>"<code>type-is</code> 3.0.0 changed from a callable export to a <code>TypeIs</code> class with instance methods like <code>request(req)</code> and <code>is(contentType)</code>&hellip;"</p></blockquote>
+      <figcaption>On koa, UpgradeSwarm landed what it could prove and stopped where a new major version changes behaviour, leaving a note instead of guessing. That restraint is the point.</figcaption>
+    </figure>
+    <p class="footnote">Both runs are recordings. They used <b>OpenAI models (gpt-4.1-mini, escalating to gpt-5.4-mini)</b>, not Nexus. The default and intended runtime is Fireworks Nexus Auto.</p>
+  </div>
+</section>
 
-  <footer>
-    UpgradeSwarm · built for the Fireworks Ultra-fast Buildathon, December 2026 · <a href="https://github.com/ezekiel6262/upgradeswarm">source (MIT)</a> · built with AI coding assistance (<a href="https://github.com/ezekiel6262/upgradeswarm#ai-assistance-disclosure">disclosure</a>)
-  </footer>
-</div>
+<!-- ============ INSIDE A FIX ============ -->
+<section class="fix section" aria-labelledby="fix-title">
+  <div class="stage">
+    <div class="kicker">04 &middot; Inside a fix</div>
+    <h2 id="fix-title">One agent, one upgrade, <em>one honest diff.</em></h2>
+    <div class="fix-grid">
+      <div class="diff tilt">
+        <div class="diff-head mono"><span>src/cli.js</span><span><i class="g">+1</i> <i class="r">-1</i></span></div>
+        <pre class="mono"><span class="ln r">- </span><span class="del">program.port</span>
+<span class="ln g">+ </span><span class="add">program.opts().port</span></pre>
+        <div class="diff-foot mono">commander 2.20.3 &rarr; 15.1.0 &middot; fixed in 1 file +1/-1 &middot; merged &middot; 6.3s</div>
+      </div>
+      <ol class="tool-steps mono" aria-label="The agent's real tool calls for this fix">
+        <li><span class="t">read_file</span><span class="d">src/cli.js</span></li>
+        <li><span class="t">read_file</span><span class="d">test/ledger.test.js</span></li>
+        <li><span class="t">edit_file</span><span class="d">src/cli.js</span></li>
+        <li class="ok"><span class="t">run_checks</span><span class="d">test &#10003;</span></li>
+        <li class="ok"><span class="t">finish</span><span class="d">"use program.opts() instead of direct properties"</span></li>
+      </ol>
+    </div>
+    <p class="footnote fix-note">Real tool calls from the recorded demo run (gpt-4.1-mini, attempt 1). Full toolset: <code>read_file</code> <code>search</code> <code>list_files</code> <code>edit_file</code> <code>write_file</code> <code>delete_file</code> <code>run_command</code> <code>run_checks</code> <code>finish</code> <code>give_up</code>.</p>
+  </div>
+</section>
+
+<!-- ============ GUARDRAILS ============ -->
+<section class="guard section" aria-labelledby="guard-title">
+  <div class="stage">
+    <div class="kicker">05 &middot; Guardrails</div>
+    <h2 id="guard-title">Enforced in code, <em>not in a prompt.</em></h2>
+    <div class="guard-grid">
+      <article class="gcard tilt"><span class="gi">&#10003;</span><h3>An agent can't declare success.</h3><p>UpgradeSwarm re-runs your checks itself before accepting any fix.</p></article>
+      <article class="gcard tilt"><span class="gi">&#8595;</span><h3>No downgrades.</h3><p>The installed version is verified, and npm audit "fixes" that go backwards are refused.</p></article>
+      <article class="gcard tilt"><span class="gi">&#9888;</span><h3>Changed test expectations are flagged.</h3><p>If a fix changes what a test expects, the report shows the exact before and after assertions. With <code>--strict-tests</code>, such fixes are rejected.</p></article>
+      <article class="gcard tilt"><span class="gi">&#9635;</span><h3>Sandboxed.</h3><p>Lockfile, node_modules and .git are read-only to agents, with no network access or package installs, and paths can't escape the workspace.</p></article>
+      <article class="gcard tilt"><span class="gi">&#9201;</span><h3>Hung tests can't stall it.</h3><p>Check timeouts scale to 5&times; the time the check took on the untouched project.</p></article>
+      <article class="gcard tilt"><span class="gi">&#9711;</span><h3>Your repo is untouched.</h3><p>Unless you ask for a branch or PR.</p></article>
+      <article class="gcard tilt wide"><span class="gi">&#9998;</span><h3>When it can't fix something, it says why.</h3><p>Every failed upgrade gets a short handoff note for the engineer.</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ NEXUS ============ -->
+<section class="nexus section" aria-labelledby="nexus-title">
+  <div class="stage">
+    <div class="kicker">06 &middot; Why Fireworks Nexus</div>
+    <h2 id="nexus-title">A swarm is many small calls. <em>Route each one.</em></h2>
+    <div class="nexus-grid">
+      <div class="nexus-copy">
+        <p>A swarm is many small, mixed-difficulty AI calls running at once. Most upgrades need none, some need a one-line import fix, and a few need real reasoning.</p>
+        <ul>
+          <li><b>Nexus Auto</b> (<code>model: "auto"</code>) routes each step to the cheapest model that can handle it, so trivial fixes don't pay frontier prices.</li>
+          <li>The <b>escalation ladder</b> sends a second attempt to a stronger model only when needed.</li>
+          <li><b>Speed is the product.</b> With ultra-fast open models, a 10-upgrade backlog clears in minutes while you watch.</li>
+          <li>The dashboard shows <b>live model routing</b>: which model each agent was routed to, and the calls and tokens per model.</li>
+        </ul>
+      </div>
+      <div class="router" aria-label="Diagram: each step is routed by Nexus Auto to no model, a small model, or a stronger model">
+        <svg viewBox="0 0 520 380" role="img">
+          <defs>
+            <linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#5b8cff"/></linearGradient>
+            <filter id="glow"><feGaussianBlur stdDeviation="6"/></filter>
+          </defs>
+          <g class="flow" fill="none" stroke-width="2">
+            <path d="M40 190 H190" stroke="url(#rg)"/>
+            <path d="M290 190 C350 190 350 70 420 70" stroke="#3ecf8e" opacity=".8"/>
+            <path d="M290 190 H420" stroke="#5b8cff" opacity=".8"/>
+            <path d="M290 190 C350 190 350 310 420 310" stroke="#f5a524" opacity=".8"/>
+          </g>
+          <g class="pulses">
+            <circle r="4" fill="#a78bfa"><animateMotion dur="2.4s" repeatCount="indefinite" path="M40 190 H190"/></circle>
+            <circle r="4" fill="#3ecf8e"><animateMotion dur="2.4s" begin=".8s" repeatCount="indefinite" path="M290 190 C350 190 350 70 420 70"/></circle>
+            <circle r="4" fill="#5b8cff"><animateMotion dur="2.4s" begin="1.3s" repeatCount="indefinite" path="M290 190 H420"/></circle>
+            <circle r="4" fill="#f5a524"><animateMotion dur="3.6s" begin="2s" repeatCount="indefinite" path="M290 190 C350 190 350 310 420 310"/></circle>
+          </g>
+          <rect x="190" y="150" width="100" height="80" rx="14" fill="#a78bfa" opacity=".35" filter="url(#glow)"/>
+          <rect x="190" y="150" width="100" height="80" rx="14" fill="#12151c" stroke="url(#rg)" stroke-width="1.5"/>
+          <text x="240" y="186" text-anchor="middle" font-family="Instrument Serif,serif" font-size="22" fill="#e6e8ee">Nexus</text>
+          <text x="240" y="206" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" fill="#a78bfa">model: "auto"</text>
+          <g font-family="JetBrains Mono,monospace" font-size="11" fill="#8a91a3">
+            <text x="20" y="172">every agent step</text>
+          </g>
+          <g font-family="Geist,sans-serif">
+            <rect x="420" y="44" width="92" height="52" rx="10" fill="#12151c" stroke="#3ecf8e" stroke-opacity=".5"/>
+            <text x="466" y="66" text-anchor="middle" font-size="12" fill="#3ecf8e">no call</text>
+            <text x="466" y="84" text-anchor="middle" font-size="10" fill="#8a91a3">already passes</text>
+            <rect x="420" y="164" width="92" height="52" rx="10" fill="#12151c" stroke="#5b8cff" stroke-opacity=".5"/>
+            <text x="466" y="186" text-anchor="middle" font-size="12" fill="#5b8cff">cheapest fit</text>
+            <text x="466" y="204" text-anchor="middle" font-size="10" fill="#8a91a3">one-line fixes</text>
+            <rect x="420" y="284" width="92" height="52" rx="10" fill="#12151c" stroke="#f5a524" stroke-opacity=".5"/>
+            <text x="466" y="306" text-anchor="middle" font-size="12" fill="#f5a524">stronger</text>
+            <text x="466" y="324" text-anchor="middle" font-size="10" fill="#8a91a3">attempt 2 only</text>
+          </g>
+        </svg>
+        <p class="footnote">In the demo run, 5 upgrades needed no model call at all, and only chalk needed the escalation to a stronger model.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ GET STARTED ============ -->
+<section class="start section" id="start" aria-labelledby="start-title">
+  <div class="stage">
+    <div class="kicker">07 &middot; Get started</div>
+    <h2 id="start-title">One workflow file. <em>A PR every Monday.</em></h2>
+    <div class="tabs" role="tablist" aria-label="Install options">
+      <button role="tab" aria-selected="true" aria-controls="tab-action" id="t-action">GitHub Action</button>
+      <button role="tab" aria-selected="false" aria-controls="tab-cli" id="t-cli" tabindex="-1">CLI</button>
+    </div>
+    <div class="code-card" role="tabpanel" id="tab-action" aria-labelledby="t-action">
+      <div class="code-head mono"><span>.github/workflows/upgradeswarm.yml</span><button class="copy" data-copy="code-action">Copy</button></div>
+<pre id="code-action" class="mono"><span class="c-k">on</span>:
+  <span class="c-k">schedule</span>: [{ <span class="c-k">cron</span>: <span class="c-s">"17 6 * * 1"</span> }]   <span class="c-c"># every Monday</span>
+  <span class="c-k">workflow_dispatch</span>:
+<span class="c-k">permissions</span>:
+  <span class="c-k">contents</span>: write
+  <span class="c-k">pull-requests</span>: write
+<span class="c-k">jobs</span>:
+  <span class="c-k">upgrade</span>:
+    <span class="c-k">runs-on</span>: ubuntu-latest
+    <span class="c-k">steps</span>:
+      - <span class="c-k">uses</span>: actions/checkout@v4
+      - <span class="c-k">uses</span>: <span class="c-v">ezekiel6262/upgradeswarm@main</span>
+        <span class="c-k">with</span>:
+          <span class="c-k">api-key</span>: <span class="c-s">${{ secrets.NEXUS_API_KEY }}</span></pre>
+    </div>
+    <div class="code-card" role="tabpanel" id="tab-cli" aria-labelledby="t-cli" hidden>
+      <div class="code-head mono"><span>terminal</span><button class="copy" data-copy="code-cli">Copy</button></div>
+<pre id="code-cli" class="mono">git clone https://github.com/ezekiel6262/upgradeswarm &amp;&amp; cd upgradeswarm
+npm install &amp;&amp; npm run build
+export NEXUS_API_KEY=...
+node dist/cli.js run ../your-service --ui --pr</pre>
+      <div class="flags mono"><span>run</span><span>scan <i>dry run, no AI calls</i></span><span>replay</span><span>doctor</span><span>--security-only</span><span>--strict-tests</span><span>--concurrency</span><span>--only / --exclude</span></div>
+    </div>
+    <p class="footnote">Zero runtime dependencies. TypeScript, Node.js 22.12+. Supports npm today; pnpm/yarn, Python and Go are on the roadmap. MIT licensed.</p>
+
+    <div class="terminal">
+<pre class="mono"><span class="v">&#9670; UpgradeSwarm</span>  10 upgrades &middot; 37 security advisories &middot; 4 parallel workers
+  axios        0.21.1 &rarr; 1.22.0   <span class="g">&#10003; clean</span>      <span class="r">24 advisories</span>
+  uuid         3.4.0 &rarr; 14.0.3    <span class="g">&#10003; fixed</span>      require('uuid/v4') &rarr; require('uuid').v4
+  commander    2.20 &rarr; 15.1       <span class="g">&#10003; fixed</span>      program.port &rarr; program.opts().port
+  chalk        4.1.2 &rarr; 6.0.1     <span class="g">&#10003; fixed</span>      <span class="a">attempt 2 &middot; escalated to stronger model</span>
+  <span class="v">MERGE</span>        10 upgrades re-verified together &rarr; PR opened</pre>
+    </div>
+  </div>
+</section>
+
+<section class="closer" aria-labelledby="closer-title">
+  <h2 id="closer-title">Upgrade everything.<br><em>Merge only what's proven.</em></h2>
+  <div class="ctas center">
+    <a class="btn primary" href="dashboard.html?run=koa"><span class="play">&#9654;</span>Watch it run on koa</a>
+    <a class="btn" href="https://github.com/ezekiel6262/upgradeswarm">View on GitHub</a>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="foot-row">
+    <a class="wordmark" href="#top"><span>Upgrade<b>Swarm</b></span></a>
+    <nav aria-label="Footer">
+      <a href="https://github.com/ezekiel6262/upgradeswarm">GitHub</a>
+      <a href="https://github.com/ezekiel6262/upgradeswarm/blob/main/LICENSE">MIT License</a>
+      <a href="https://github.com/ezekiel6262/upgradeswarm#ai-assistance-disclosure">Built with AI coding assistance</a>
+    </nav>
+  </div>
+  <p class="footnote">Built for the Fireworks Ultra-fast Buildathon (Startup track). Replays on this site are recordings that used OpenAI models (gpt-4.1-mini, escalating to gpt-5.4-mini); the default runtime is Fireworks Nexus Auto.</p>
+</footer>
+
+<script src="assets/landing.js" defer></script>
+<script type="module" src="assets/hero3d.js"></script>
 </body>
 </html>

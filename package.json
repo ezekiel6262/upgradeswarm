@@ -14,7 +14,7 @@
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && node --test test/*.test.js",
     "start": "node dist/cli.js",
-    "pages": "cp web/index.html docs/dashboard.html"
+    "pages": "cd docs/assets && cp base.css dashboard.css replay-core.js dashboard.js ../../web/assets/ && cd ../.. && cp docs/dashboard.html web/index.html"
   },
   "engines": {
     "node": ">=22.12"
