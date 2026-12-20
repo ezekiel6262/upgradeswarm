@@ -126,3 +126,10 @@ test('prepareBase copies a project into a run dir inside itself', async () => {
   assert.ok(existsSync(join(dest, 'src', 'a.js')));
   assert.ok(!existsSync(join(dest, 'scratch')));
 });
+
+test('prUrlFrom only accepts pull request URLs', async () => {
+  const { prUrlFrom } = await import('../dist/swarm.js');
+  assert.equal(prUrlFrom('https://github.com/o/r/pull/12\n'), 'https://github.com/o/r/pull/12');
+  assert.equal(prUrlFrom('{"message":"Validation Failed","documentation_url":"https://docs.github.com/rest/pulls/pulls#create-a-pull-request","status":"422"}'), undefined);
+  assert.equal(prUrlFrom('{"message":"GitHub Actions is not permitted to create or approve pull requests.","documentation_url":"https://docs.github.com/rest/pulls/pulls"}'), undefined);
+});

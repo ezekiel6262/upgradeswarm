@@ -261,6 +261,11 @@ async function runTask(task: UpgradeTask, base: string, runDir: string, checks: 
 }
 
 /** "git@github.com:o/r.git" or "https://github.com/o/r" -> "o/r" */
+/** The pull request URL in gh output, or undefined: https://host/owner/repo/pull/123 only. */
+export function prUrlFrom(out: string): string | undefined {
+  return /https:\/\/[^\s"]+\/pull\/\d+/.exec(out)?.[0];
+}
+
 export function githubSlug(remoteUrl: string): string | undefined {
   const m = /github\.com[:/]([^/\s]+)\/([^/\s]+?)(\.git)?\/?$/.exec(remoteUrl.trim());
   return m ? `${m[1]}/${m[2]}` : undefined;
@@ -311,7 +316,9 @@ async function landBranch(repo: string, merge: MergeOutcome, runId: string, repo
     `gh api repos/${slug}/pulls -f title=${q(title)} -f head=${q(branch)} -f base=${q(baseBranch)} -F body=@${q(reportPath)} --jq .html_url`,
     { cwd: repo, timeoutMs: 120_000 },
   );
-  const prUrl = /https:\/\/\S+/.exec(prRes.stdout)?.[0];
+  // Only a successful call that returns a pull request URL counts. On errors gh prints the
+  // JSON error body (with a docs link) to stdout, which must not be mistaken for a PR.
+  const prUrl = prRes.code === 0 ? prUrlFrom(prRes.stdout) : undefined;
   if (prUrl) bus.emit('pr', { url: prUrl });
   else bus.emit('warn', { message: `Opening the pull request failed: ${prRes.output.slice(-300)}` });
   return { branch, prUrl };
