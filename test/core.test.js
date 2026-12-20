@@ -113,3 +113,16 @@ test('escapesWorkspace refuses paths outside the workspace', async () => {
   assert.ok(escapesWorkspace('ls $HOME', d));
   assert.ok(escapesWorkspace('cat /work/ws2/x', d));
 });
+
+test('prepareBase copies a project into a run dir inside itself', async () => {
+  const { prepareBase } = await import('../dist/workspace.js');
+  const { existsSync } = await import('node:fs');
+  const root = mkdtempSync(join(tmpdir(), 'uswarm-nest-'));
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'nest', version: '1.0.0' }));
+  mkdirSync(join(root, 'src')); writeFileSync(join(root, 'src', 'a.js'), 'module.exports = 1;\n');
+  mkdirSync(join(root, 'scratch'));
+  const dest = join(root, 'scratch', 'runs', 'r1', 'base');
+  await prepareBase(root, dest);
+  assert.ok(existsSync(join(dest, 'src', 'a.js')));
+  assert.ok(!existsSync(join(dest, 'scratch')));
+});

@@ -1,5 +1,5 @@
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { cpSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { basename, join, relative, resolve, sep } from 'node:path';
 import { exec, q, type ExecResult } from './exec.js';
 
 const SKIP = new Set(['node_modules', '.git', '.upgradeswarm']);
@@ -20,7 +20,13 @@ async function gitInit(dir: string) {
  */
 export async function prepareBase(src: string, dest: string): Promise<void> {
   mkdirSync(dest, { recursive: true });
-  cpSync(src, dest, { recursive: true, filter: (p) => !SKIP.has(basename(p)) });
+  // Copy entry by entry: the run directory usually lives inside the project (./.upgradeswarm),
+  // and copying a folder into its own subfolder is refused. Skip whatever entry holds dest.
+  const holder = relative(resolve(src), resolve(dest)).split(sep)[0];
+  for (const entry of readdirSync(src)) {
+    if (SKIP.has(entry) || (holder && !holder.startsWith('..') && entry === holder)) continue;
+    cpSync(join(src, entry), join(dest, entry), { recursive: true, filter: (p) => !SKIP.has(basename(p)) });
+  }
   await must('git init -q -b upgradeswarm-base', dest);
   await gitInit(dest);
   await must('git config user.email swarm@upgradeswarm.dev && git config user.name UpgradeSwarm && git config commit.gpgsign false', dest);
