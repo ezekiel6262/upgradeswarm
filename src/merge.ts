@@ -6,13 +6,15 @@ import { exec, q } from './exec.js';
 import type { UpgradeTask } from './scan.js';
 import { bumpRank } from './semver.js';
 import type { TaskResult } from './swarm.js';
-import { cloneWorkspace, commitAll, installVersions, resetToHead } from './workspace.js';
+import { cloneWorkspace, commitAll, installVersions, resetToHead, sourceDiff, type DiffInfo } from './workspace.js';
 
 export interface MergeOutcome {
   merged: string[];
   /** upgrades whose combination with others needed a fix agent to resolve */
   resolved: string[];
   dropped: { taskId: string; reason: string }[];
+  /** what actually merged for upgrades whose standalone fix was redone or dropped at merge */
+  final: Record<string, { summary: string; diff: DiffInfo }>;
   patchPath?: string;
   mailboxes: string[];
 }
@@ -50,7 +52,7 @@ export async function mergeResults(results: TaskResult[], base: string, dir: str
   const green = results
     .filter((r) => r.status === 'green')
     .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'clean' ? -1 : 1) || bumpRank(a.task.bump) - bumpRank(b.task.bump));
-  const out: MergeOutcome = { merged: [], resolved: [], dropped: [], mailboxes: [] };
+  const out: MergeOutcome = { merged: [], resolved: [], dropped: [], final: {}, mailboxes: [] };
   if (!green.length) return out;
 
   await cloneWorkspace(base, dir);
@@ -95,6 +97,7 @@ export async function mergeResults(results: TaskResult[], base: string, dir: str
       }
       if (c.pass && problem) {
         // Patch conflicted but the upgrade works without it on top of the merged code.
+        if (r.diff?.files.length) out.final[r.task.id] = { summary: 'Works on top of the other upgrades without its standalone code changes.', diff: await sourceDiff(dir) };
         await commitAll(dir, message(r, 'Works on top of the other upgrades without extra code changes.'));
         out.merged.push(r.task.id);
         bus.emit('merge:task', { taskId: r.task.id, ok: true });
@@ -109,6 +112,7 @@ export async function mergeResults(results: TaskResult[], base: string, dir: str
       const fix = await refix(r.task, dir, c.failure ?? 'checks failed', `${problem ? problem + '\n' : ''}When this upgrade was fixed on its own, the agent did: ${r.summary}`);
       c = fix.ok ? await runChecks(dir, checks) : c;
       if (fix.ok && c.pass) {
+        out.final[r.task.id] = { summary: fix.summary, diff: await sourceDiff(dir) };
         await commitAll(dir, message(r, `${fix.summary} (re-resolved on top of the other upgrades)`));
         out.merged.push(r.task.id);
         out.resolved.push(r.task.id);

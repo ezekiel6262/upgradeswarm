@@ -75,7 +75,9 @@ export function renderReport(sum: RunSummary, ctx: { repo: string; checks: Check
     if (merge?.resolved.includes(r.task.id)) result += ', re-resolved at merge';
     if (r.assertionChanges?.length) result += ' ⚠️ changed test expectations';
     else if ((r.diff?.files ?? []).some((f) => TEST_FILE.test(f))) result += ' · edited test setup';
-    const code = r.diff?.files.length ? `${r.diff.files.length} file(s), +${r.diff.added}/−${r.diff.removed}` : '–';
+    const fin = merge?.final?.[r.task.id];
+    const d = fin ? fin.diff : r.diff;
+    const code = d?.files.length ? `${d.files.length} file(s), +${d.added}/−${d.removed}` : '–';
     lines.push(`| ${pk} | ${ver} | ${r.task.bump} | ${sec} | ${result} | ${code} | ${r.models.join(', ') || '–'} |`);
   }
   lines.push('');
@@ -90,7 +92,13 @@ export function renderReport(sum: RunSummary, ctx: { repo: string; checks: Check
   const fixedOnes = results.filter((r) => r.kind === 'fixed');
   if (fixedOnes.length) {
     lines.push('### What the agents changed', '');
-    for (const r of fixedOnes) lines.push(`- **${r.task.title}**: ${r.summary.replace(/\n+/g, ' ')} _(${r.diff?.files.join(', ')})_`);
+    for (const r of fixedOnes) {
+      const fin = merge?.final?.[r.task.id];
+      const files = (fin ? fin.diff : r.diff)?.files ?? [];
+      const where = files.length ? ` _(${files.join(', ')})_` : ' _(no source files changed; manifest and lockfile only)_';
+      const note = fin ? ' _(re-done at merge, on top of the other upgrades)_' : '';
+      lines.push(`- **${r.task.title}**: ${(fin ? fin.summary : r.summary).replace(/\n+/g, ' ')}${where}${note}`);
+    }
     lines.push('');
   }
   const notLanded = results.filter((r) => r.kind === 'failed' || (r.status === 'green' && !merged.has(r.task.id)));
