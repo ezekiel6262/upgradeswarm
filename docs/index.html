@@ -156,16 +156,34 @@
         </dl>
         <a class="btn" href="dashboard.html?run=koa"><span class="play">&#9654;</span>Replay the koa run</a>
       </article>
-      <article class="rcard demo">
-        <header><span class="mono">Fireworks Nexus</span><span class="tag">model: "auto", same koa run</span></header>
-        <div class="big"><span class="extrude" data-text="302">302</span><small>model calls, every one routed by Nexus</small></div>
+      <article class="rcard koa">
+        <header><span class="mono">scion</span><span class="tag">my own project, live run &rarr; real pull request</span></header>
+        <div class="big"><span class="extrude" data-text="12/12">12/12</span><small>upgrades landed, verified together by build, typecheck and tests</small></div>
         <dl class="mini">
-          <div><dt>deepseek-v4p1-flash</dt><dd>297</dd></div>
-          <div><dt>glm-5p3</dt><dd>5</dd></div>
-          <div><dt>Tokens</dt><dd>3.35M</dd></div>
-          <div><dt>Zero-call upgrades</dt><dd class="g">2</dd></div>
+          <div><dt>Upgrades</dt><dd>12 <small>(8 major)</small></dd></div>
+          <div><dt>Landed</dt><dd class="g">12</dd></div>
+          <div><dt>Fixed by agents</dt><dd>1</dd></div>
+          <div><dt>Advisories fixed</dt><dd class="g">3</dd></div>
+          <div><dt>Wall time</dt><dd>8m 5s</dd></div>
         </dl>
-        <a class="btn" href="https://github.com/ezekiel6262/upgradeswarm/blob/main/docs/runs/koa.REPORT.md">Read the full report</a>
+        <div class="rbtns">
+          <a class="btn" href="dashboard.html?run=scion"><span class="play">&#9654;</span>Replay the scion run</a>
+          <a class="btn" href="https://github.com/ezekiel6262/scion/pull/1">See the real PR &nearr;</a>
+        </div>
+      </article>
+      <article class="rcard demo wide">
+        <header><span class="mono">Fireworks Nexus</span><span class="tag">model: "auto", both runs above</span></header>
+        <div class="big"><span class="extrude" data-text="363">363</span><small>model calls, every one routed by Nexus</small></div>
+        <dl class="mini">
+          <div><dt>deepseek-v4p1-flash</dt><dd>348</dd></div>
+          <div><dt>glm-5p3</dt><dd>15</dd></div>
+          <div><dt>Tokens</dt><dd>3.83M</dd></div>
+          <div><dt>Zero-call upgrades</dt><dd class="g">13</dd></div>
+        </dl>
+        <div class="rbtns">
+          <a class="btn" href="https://github.com/ezekiel6262/upgradeswarm/blob/main/docs/runs/koa.REPORT.md">koa report</a>
+          <a class="btn" href="https://github.com/ezekiel6262/upgradeswarm/blob/main/docs/runs/scion.REPORT.md">scion report</a>
+        </div>
       </article>
     </div>
 
@@ -174,7 +192,7 @@
       <blockquote><p>"&hellip;that fixes the API break and 644/645 tests pass. The one remaining failure &hellip; asserts <code>req.charset === ''</code> for <code>'application/json; application/text; charset=utf-8'</code>. 2.x threw on that malformed header, but 3.x accepts it&hellip; That is a dependency behaviour change&hellip;"</p></blockquote>
       <figcaption>The agent was one test away from green, and it didn't rewrite the test. On koa, UpgradeSwarm landed what it could prove and stopped where a new major version changes behaviour, leaving a note instead of guessing. That restraint is the point.</figcaption>
     </figure>
-    <p class="footnote">A recording of a real run on <a href="https://github.com/koajs/koa">koajs/koa</a> with its own test suite, on <b>Fireworks Nexus</b> with <code>model: "auto"</code>. Full report: <a href="https://github.com/ezekiel6262/upgradeswarm/blob/main/docs/runs/koa.REPORT.md">koa.REPORT.md</a>.</p>
+    <p class="footnote">Recordings of two real runs on <b>Fireworks Nexus</b> with <code>model: "auto"</code>: <a href="https://github.com/koajs/koa">koajs/koa</a> with its own test suite, and <a href="https://github.com/ezekiel6262/scion">ezekiel6262/scion</a>, which ended in <a href="https://github.com/ezekiel6262/scion/pull/1">a real pull request</a>. Full reports: <a href="https://github.com/ezekiel6262/upgradeswarm/blob/main/docs/runs/koa.REPORT.md">koa</a>, <a href="https://github.com/ezekiel6262/upgradeswarm/blob/main/docs/runs/scion.REPORT.md">scion</a>.</p>
   </div>
 </section>
 

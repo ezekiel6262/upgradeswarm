@@ -2,7 +2,7 @@
 
 **A swarm of AI agents that upgrades your dependencies, fixes what breaks, and proves it with your own test suite.**
 
-**▶ Live demo:** [upgradeswarm.vercel.app](https://upgradeswarm.vercel.app/). Watch recorded runs replay in your browser, including on the real [koa](https://github.com/koajs/koa) framework.
+**▶ Live demo:** [upgradeswarm.vercel.app](https://upgradeswarm.vercel.app/). Watch recorded runs replay in your browser, including on the real [koa](https://github.com/koajs/koa) framework and on my own project [scion](https://github.com/ezekiel6262/scion), which ended in a real pull request.
 
 Every team has a backlog of Dependabot and Renovate PRs that nobody merges. The major versions are breaking, the security patches are stuck behind them, and a human has to read changelogs and rewrite call sites one package at a time.
 
@@ -164,14 +164,17 @@ The client is plain OpenAI-compatible `fetch` with no SDK. Behind a corporate pr
 |---|---|---|---|---|---|---|
 | `demo/acme-ledger` (included) | 10 (8 major) | **10** | 5 | 0 | 7/7 | 33.0s |
 | [koa](https://github.com/koajs/koa) (real framework) | 9 (7 major) | **5** | 3 | 4 | **645/645** | 5m 28s |
+| [scion](https://github.com/ezekiel6262/scion) (my own project, opened [a real PR](https://github.com/ezekiel6262/scion/pull/1)) | 12 (8 major) | **12** | 1 | 0 | build + typecheck + 80 tests ✓ | 8m 5s |
 
-Both runs used **Fireworks Nexus** with `model: "auto"`. Nexus routed 42 of 42 demo calls and 297 of 302 koa calls to `deepseek-v4p1-flash-1214-ultrafast`; the other 5 koa calls went to `glm-5p3`. Earlier runs on OpenAI models (gpt-4.1-mini, escalating to gpt-5.4-mini) took 1m 33s on the demo and landed 4 of 9 on koa in 8m 27s; those recordings are kept in [`docs/runs/openai/`](docs/runs/openai/).
+All three runs used **Fireworks Nexus** with `model: "auto"`. Nexus routed 42 of 42 demo calls, 297 of 302 koa calls and 51 of 61 scion calls to `deepseek-v4p1-flash-1214-ultrafast`; the rest went to `glm-5p3`. Earlier runs on OpenAI models (gpt-4.1-mini, escalating to gpt-5.4-mini) took 1m 33s on the demo and landed 4 of 9 on koa in 8m 27s; those recordings are kept in [`docs/runs/openai/`](docs/runs/openai/).
 
 On koa, UpgradeSwarm landed the five upgrades it could prove, and stopped on the four where the new major version **changes behaviour**: content-disposition 3, content-type 3, fresh 3 and type-is 3. For each one it wrote a handoff note for the engineer. For example, content-type:
 
 > …that fixes the API break and 644/645 tests pass. The one remaining failure … asserts `req.charset === ''` for `'application/json; application/text; charset=utf-8'` — 2.x threw on that malformed header, but 3.x accepts it … That is a dependency behaviour change…
 
 The agent was one test away from green and did not rewrite the test. In an earlier run (on OpenAI models) an agent *did* make content-type pass by rewriting a test expectation. That led to the **changed test expectations** guard: fixes like that are now flagged with the exact before and after assertions, or rejected with `--strict-tests`. The statuses fix in the Nexus run edited a test's *setup* (a custom status code is now registered through `statuses.message`) without changing any assertion, and the report lists it under "edited test files" for review.
+
+On scion, a live run on my own project, all 12 upgrades landed, 3 security advisories were fixed, and UpgradeSwarm opened [a pull request](https://github.com/ezekiel6262/scion/pull/1). The only agent fix (react-dom 19 broke the Vite build) was redone at merge time: once every upgrade was combined, the merge agent found the workaround was no longer needed and removed it, so the final PR changes only `package.json` and the lockfile. That run also exposed a report bug (the PR description showed the standalone fix instead of the merged one), which is fixed. In the published recording, the react-dom merge event carries the final diff (none), matching the merged commit.
 
 Full reports are in [`docs/runs/`](docs/runs/), and every run can be replayed: `node dist/cli.js replay docs/runs/koa.events.jsonl --speed 8`.
 
