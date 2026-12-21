@@ -29,6 +29,7 @@
   <nav aria-label="Primary">
     <a href="#how">How it works</a>
     <a href="#results">Results</a>
+    <a href="#start">How to use</a>
     <a href="https://github.com/ezekiel6262/upgradeswarm#readme">Docs</a>
     <a href="https://github.com/ezekiel6262/upgradeswarm" class="gh">GitHub</a>
   </nav>
@@ -283,15 +284,34 @@
 <!-- ============ GET STARTED ============ -->
 <section class="start section" id="start" aria-labelledby="start-title">
   <div class="stage">
-    <div class="kicker">07 &middot; Get started</div>
-    <h2 id="start-title">One workflow file. <em>A PR every Monday.</em></h2>
-    <div class="tabs" role="tablist" aria-label="Install options">
-      <button role="tab" aria-selected="true" aria-controls="tab-action" id="t-action">GitHub Action</button>
-      <button role="tab" aria-selected="false" aria-controls="tab-cli" id="t-cli" tabindex="-1">CLI</button>
+    <div class="kicker">07 &middot; How to use</div>
+    <h2 id="start-title">Point it at a repo. <em>Get one pull request.</em></h2>
+    <ul class="needs" aria-label="What you need">
+      <li><b>A Fireworks Nexus API key</b> from <a href="https://fireworks.ai">fireworks.ai</a></li>
+      <li><b>An npm project</b> with a <code>package-lock.json</code></li>
+      <li><b>Checks that pass today</b>build, typecheck or tests. They prove every upgrade</li>
+      <li><b>Node.js 22.12+</b></li>
+    </ul>
+    <div class="tabs" role="tablist" aria-label="How to run it">
+      <button role="tab" aria-selected="true" aria-controls="tab-cli" id="t-cli">On your machine (CLI)</button>
+      <button role="tab" aria-selected="false" aria-controls="tab-action" id="t-action" tabindex="-1">Every week (GitHub Action)</button>
     </div>
-    <div class="code-card" role="tabpanel" id="tab-action" aria-labelledby="t-action">
-      <div class="code-head mono"><span>.github/workflows/upgradeswarm.yml</span><button class="copy" data-copy="code-action">Copy</button></div>
-<pre id="code-action" class="mono"><span class="c-k">on</span>:
+    <div role="tabpanel" id="tab-cli" aria-labelledby="t-cli">
+      <ol class="steps">
+<li><div class="st-n mono">1</div><div class="st-b"><h3>Install UpgradeSwarm</h3><p>Clone the repo and build it. No runtime dependencies to install.</p><div class="code-card"><div class="code-head mono"><span>terminal</span><button class="copy" data-copy="c1">Copy</button></div><pre id="c1" class="mono">git clone https://github.com/ezekiel6262/upgradeswarm &amp;&amp; cd upgradeswarm
+npm install &amp;&amp; npm run build</pre></div></div></li>
+<li><div class="st-n mono">2</div><div class="st-b"><h3>Add your Fireworks Nexus key</h3><p>Every fix agent runs on Nexus. Upgrades that pass clean make no AI calls.</p><div class="code-card"><div class="code-head mono"><span>terminal</span><button class="copy" data-copy="c2">Copy</button></div><pre id="c2" class="mono">export NEXUS_API_KEY=your-key</pre></div></div></li>
+<li><div class="st-n mono">3</div><div class="st-b"><h3>Preview what would change</h3><p>Lists every outdated or vulnerable package. Changes nothing and makes no AI calls.</p><div class="code-card"><div class="code-head mono"><span>terminal</span><button class="copy" data-copy="c3">Copy</button></div><pre id="c3" class="mono">node dist/cli.js scan ../your-project</pre></div></div></li>
+<li><div class="st-n mono">4</div><div class="st-b"><h3>Run it and watch</h3><p>Opens the live dashboard. Writes a report and a patch; your repo stays untouched.</p><div class="code-card"><div class="code-head mono"><span>terminal</span><button class="copy" data-copy="c4">Copy</button></div><pre id="c4" class="mono">node dist/cli.js run ../your-project --ui</pre></div></div></li>
+<li><div class="st-n mono">5</div><div class="st-b"><h3>Land it as one pull request</h3><p>Add <code>--pr</code> to push a new branch and open the PR with the GitHub CLI (<code>gh</code>). Review it and merge.</p><div class="code-card"><div class="code-head mono"><span>terminal</span><button class="copy" data-copy="c5">Copy</button></div><pre id="c5" class="mono">node dist/cli.js run ../your-project --ui --pr</pre></div></div></li>
+      </ol>
+      <div class="flags mono"><span>run</span><span>scan <i>dry run, no AI calls</i></span><span>replay</span><span>doctor</span><span>--security-only</span><span>--strict-tests</span><span>--concurrency</span><span>--only / --exclude</span></div>
+    </div>
+    <div role="tabpanel" id="tab-action" aria-labelledby="t-action" hidden>
+      <ol class="steps">
+<li><div class="st-n mono">1</div><div class="st-b"><h3>Add your Nexus key as a secret</h3><p>In your repo: <b>Settings → Secrets and variables → Actions</b>, add a secret named <code>NEXUS_API_KEY</code>.</p></div></li>
+<li><div class="st-n mono">2</div><div class="st-b"><h3>Let Actions open pull requests</h3><p><b>Settings → Actions → General → Workflow permissions</b>: turn on “Allow GitHub Actions to create and approve pull requests”.</p></div></li>
+<li><div class="st-n mono">3</div><div class="st-b"><h3>Add the workflow file</h3><p>Save this as <code>.github/workflows/upgradeswarm.yml</code> and commit it.</p><div class="code-card"><div class="code-head mono"><span>.github/workflows/upgradeswarm.yml</span><button class="copy" data-copy="code-action">Copy</button></div><pre id="code-action" class="mono"><span class="c-k">on</span>:
   <span class="c-k">schedule</span>: [{ <span class="c-k">cron</span>: <span class="c-s">"17 6 * * 1"</span> }]   <span class="c-c"># every Monday</span>
   <span class="c-k">workflow_dispatch</span>:
 <span class="c-k">permissions</span>:
@@ -304,17 +324,11 @@
       - <span class="c-k">uses</span>: actions/checkout@v4
       - <span class="c-k">uses</span>: <span class="c-v">ezekiel6262/upgradeswarm@main</span>
         <span class="c-k">with</span>:
-          <span class="c-k">api-key</span>: <span class="c-s">${{ secrets.NEXUS_API_KEY }}</span></pre>
+          <span class="c-k">api-key</span>: <span class="c-s">${{ secrets.NEXUS_API_KEY }}</span></pre></div></div></li>
+<li><div class="st-n mono">4</div><div class="st-b"><h3>Review the PR</h3><p>Every Monday (or from <b>Actions → Run workflow</b>) you get one pull request with the report. Merge what you like.</p></div></li>
+      </ol>
     </div>
-    <div class="code-card" role="tabpanel" id="tab-cli" aria-labelledby="t-cli" hidden>
-      <div class="code-head mono"><span>terminal</span><button class="copy" data-copy="code-cli">Copy</button></div>
-<pre id="code-cli" class="mono">git clone https://github.com/ezekiel6262/upgradeswarm &amp;&amp; cd upgradeswarm
-npm install &amp;&amp; npm run build
-export NEXUS_API_KEY=...
-node dist/cli.js run ../your-service --ui --pr</pre>
-      <div class="flags mono"><span>run</span><span>scan <i>dry run, no AI calls</i></span><span>replay</span><span>doctor</span><span>--security-only</span><span>--strict-tests</span><span>--concurrency</span><span>--only / --exclude</span></div>
-    </div>
-    <p class="footnote">Zero runtime dependencies. TypeScript, Node.js 22.12+. Supports npm today; pnpm/yarn, Python and Go are on the roadmap. MIT licensed.</p>
+    <p class="footnote">Supports npm today; pnpm/yarn, Python and Go are on the roadmap. MIT licensed. All options are in the <a href="https://github.com/ezekiel6262/upgradeswarm#readme">README</a>.</p>
 
     <div class="terminal">
 <pre class="mono"><span class="v">&#9670; UpgradeSwarm</span>  koajs/koa &middot; 9 upgrades &middot; 4 parallel workers
