@@ -117,7 +117,8 @@ export async function mergeResults(results: TaskResult[], base: string, dir: str
         out.merged.push(r.task.id);
         out.resolved.push(r.task.id);
         bus.emit('task:update', { taskId: r.task.id, status: 'green' });
-        bus.emit('merge:task', { taskId: r.task.id, ok: true, resolved: true, summary: fix.summary });
+        const fd = out.final[r.task.id].diff;
+        bus.emit('merge:task', { taskId: r.task.id, ok: true, resolved: true, summary: fix.summary, diff: { files: fd.files, added: fd.added, removed: fd.removed } });
       } else {
         bus.emit('task:update', { taskId: r.task.id, status: 'green' });
         await drop(dir, r, `combined with the other upgrades it fails, and the fix agent could not reconcile it: ${fix.summary}`, out, bus);

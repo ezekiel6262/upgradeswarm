@@ -131,6 +131,9 @@
       case 'merge:task':
         T.merge = ev.ok ? (ev.resolved ? 'resolved' : 'merged') : 'dropped';
         if (!ev.ok) T.mergeReason = ev.reason || '';
+        // a fix redone at merge replaces what the standalone fix said and changed
+        if (ev.resolved && ev.summary) T.summary = ev.summary;
+        if (ev.resolved && ev.diff) Object.assign(T, { files: ev.diff.files || [], added: ev.diff.added || 0, removed: ev.diff.removed || 0 });
         feed(state, ev, ev.ok ? 'g' : 'r', `${id} ${ev.ok ? 'merged' + (ev.resolved ? ' (reconciled)' : '') : 'dropped at merge' + (ev.reason ? ': ' + ev.reason : '')}`);
         break;
       case 'warn': feed(state, ev, 'a', `warning · ${ev.message}`); break;

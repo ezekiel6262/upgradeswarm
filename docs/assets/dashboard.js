@@ -190,6 +190,7 @@
   function cardFooter(t) {
     const m = t.merge === 'merged' ? ' · merged' : t.merge === 'resolved' ? ' · merged (reconciled)' : t.merge === 'resolving' ? ' · reconciling at merge' : t.merge === 'dropped' ? ' · dropped at merge' : '';
     if (t.status === 'green' && t.kind === 'clean') return `<span class="g">green, no code changes</span>${m}`;
+    if (t.status === 'green' && !t.files.length) return `<span class="g">fixed, no source changes</span>${m} · ${fmtMs(t.ms)}`;
     if (t.status === 'green') return `<span class="g">fixed in ${t.files.length} file${t.files.length === 1 ? '' : 's'} +${t.added}/-${t.removed}</span>${m} · ${fmtMs(t.ms)}`;
     if (t.status === 'failed') return `<span class="r">not landed</span> · ${t.attempts || 0} attempt${t.attempts === 1 ? '' : 's'} · ${fmtMs(t.ms)}`;
     return '';
