@@ -12,7 +12,7 @@ UpgradeSwarm does that work in parallel. It gives each upgrade its own isolated 
 upgradeswarm run ./my-service --ui --pr
 ```
 
-![UpgradeSwarm dashboard: 10 of 10 upgrades landed, 37 advisories resolved](docs/dashboard.png)
+![UpgradeSwarm dashboard after a real run on the koa web framework: 5 of 9 upgrades landed, 645/645 tests passing, 4 handed to a human](docs/dashboard.png)
 
 ```
 ◆ UpgradeSwarm  10 upgrades · 37 security advisories · 4 parallel workers

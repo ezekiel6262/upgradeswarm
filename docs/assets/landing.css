@@ -136,12 +136,12 @@ p code,li code{font-size:.88em;padding:1px 6px;border-radius:5px;background:var(
 .handoff figcaption{color:var(--muted);font-size:14.5px;max-width:720px}
 
 /* ---------- fix ---------- */
-.fix-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:24px;align-items:stretch}
+.fix-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:stretch}
 .diff{border:1px solid var(--border);border-radius:16px;background:#0d1016;overflow:hidden;display:flex;flex-direction:column}
 .diff-head,.diff-foot{display:flex;justify-content:space-between;padding:12px 16px;font-size:12px;color:var(--muted);background:var(--raised);border-bottom:1px solid var(--border)}
 .diff-foot{border-bottom:0;border-top:1px solid var(--border)}
 .diff-head i{font-style:normal}.g{color:var(--green)}.r{color:var(--red)}.a{color:var(--amber)}.v{color:var(--violet)}
-.diff pre{margin:auto 0;padding:30px 10px;font-size:clamp(15px,1.6vw,19px);line-height:2}
+.diff pre{margin:auto 0;padding:30px 10px;font-size:clamp(12px,1.05vw,15px);line-height:2;overflow-x:auto}
 .diff pre>span{display:inline-block}
 .ln{display:inline-block;width:42px;text-align:center;color:var(--dim)}
 .ln.r{color:var(--red)}.ln.g{color:var(--green)}

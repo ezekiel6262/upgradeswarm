@@ -48,7 +48,7 @@
     <p class="lede">A swarm of AI agents that upgrades your dependencies, fixes what breaks, and proves it with your own test suite. Then it hands you one pull request.</p>
     <div class="ctas">
       <a class="btn primary" href="dashboard.html?run=koa"><span class="play">&#9654;</span>Watch it run on koa</a>
-      <a class="btn" href="dashboard.html?run=demo">Watch the 10/10 demo</a>
+      <a class="btn" href="https://github.com/ezekiel6262/upgradeswarm/blob/main/docs/runs/koa.REPORT.md">Read the koa report</a>
       <a class="btn ghost" href="https://github.com/ezekiel6262/upgradeswarm">View on GitHub</a>
     </div>
   </div>
@@ -57,15 +57,15 @@
     <div class="device">
       <div class="device-bar">
         <span class="lights"><i></i><i></i><i></i></span>
-        <span class="url mono">upgradeswarm --ui &middot; demo/acme-ledger</span>
+        <span class="url mono">upgradeswarm --ui &middot; koajs/koa</span>
         <span class="replay-tag">Replay of a recorded run</span>
       </div>
       <div class="device-screen">
-        <iframe id="heroReplay" title="UpgradeSwarm dashboard replaying a recorded run of the demo project" loading="lazy" data-src="dashboard.html?run=demo&amp;speed=20&amp;embed=1&amp;loop=1"></iframe>
+        <iframe id="heroReplay" title="UpgradeSwarm dashboard replaying a recorded run on the koa web framework" loading="lazy" data-src="dashboard.html?run=koa&amp;speed=20&amp;embed=1&amp;loop=1"></iframe>
         <img class="device-fallback" src="docs/dashboard.jpg" alt="" width="1440" height="900" fetchpriority="high">
       </div>
     </div>
-    <p class="footnote device-note">Recorded run on Fireworks Nexus (<code>model: "auto"</code>), replayed at 20&times;.</p>
+    <p class="footnote device-note">A real run on the koa web framework, recorded on Fireworks Nexus (<code>model: "auto"</code>) and replayed at 20&times;.</p>
   </div>
 </section>
 
@@ -75,14 +75,14 @@
     <div class="kicker">01 &middot; The backlog</div>
     <h2 id="problem-title">Every team has a pile of upgrade PRs <em>nobody merges.</em></h2>
     <div class="problem-grid">
-      <div class="stale-list" aria-label="Illustration: stale automated upgrade pull requests">
+      <div class="stale-list" aria-label="Illustration: koa dependency upgrades that fail its tests without code changes">
         <div class="stale-head mono"><span>Pull requests</span><span>is:open label:dependencies</span></div>
-        <div class="stale-row"><span class="pr-ico">&#8853;</span><span class="pr-t">Bump <b>axios</b> from 0.21.1 to 1.22.0</span><span class="chk bad">&#10005; checks failing</span></div>
-        <div class="stale-row"><span class="pr-ico">&#8853;</span><span class="pr-t">Bump <b>commander</b> from 2.20.3 to 15.1.0</span><span class="chk bad">&#10005; checks failing</span></div>
-        <div class="stale-row"><span class="pr-ico">&#8853;</span><span class="pr-t">Bump <b>uuid</b> from 3.4.0 to 14.0.3</span><span class="chk bad">&#10005; checks failing</span></div>
-        <div class="stale-row"><span class="pr-ico">&#8853;</span><span class="pr-t">Bump <b>date-fns</b> from 1.30.1 to 4.4.0</span><span class="chk bad">&#10005; checks failing</span></div>
-        <div class="stale-row"><span class="pr-ico">&#8853;</span><span class="pr-t">Bump <b>chalk</b> from 4.1.2 to 6.0.1</span><span class="chk bad">&#10005; checks failing</span></div>
-        <div class="stale-row dim"><span class="pr-ico">&#8853;</span><span class="pr-t">Bump <b>node-fetch</b> from 2.6.1 to 3.3.2</span><span class="chk">&#9711; waiting for review</span></div>
+        <div class="stale-row"><span class="pr-ico">&#8853;</span><span class="pr-t">Bump <b>content-type</b> from 1.0.5 to 3.1.1</span><span class="chk bad">&#10005; checks failing</span></div>
+        <div class="stale-row"><span class="pr-ico">&#8853;</span><span class="pr-t">Bump <b>statuses</b> from 2.0.2 to 3.0.0</span><span class="chk bad">&#10005; checks failing</span></div>
+        <div class="stale-row"><span class="pr-ico">&#8853;</span><span class="pr-t">Bump <b>fresh</b> from 0.5.2 to 3.0.0</span><span class="chk bad">&#10005; checks failing</span></div>
+        <div class="stale-row"><span class="pr-ico">&#8853;</span><span class="pr-t">Bump <b>type-is</b> from 2.1.0 to 3.0.0</span><span class="chk bad">&#10005; checks failing</span></div>
+        <div class="stale-row"><span class="pr-ico">&#8853;</span><span class="pr-t">Bump <b>content-disposition</b> from 1.0.1 to 3.1.0</span><span class="chk bad">&#10005; checks failing</span></div>
+        <div class="stale-row dim"><span class="pr-ico">&#8853;</span><span class="pr-t">Bump <b>vary</b> from 1.1.2 to 2.0.0</span><span class="chk bad">&#10005; checks failing</span></div>
       </div>
       <ol class="pains">
         <li><span class="n mono">A</span><div><h3>Major versions break code.</h3><p>A package goes ESM-only, renames an export or changes a function signature. Someone has to read the changelog and rewrite every call site.</p></div></li>
@@ -127,7 +127,7 @@
         <!-- plate 2: scan -->
         <div class="plate" data-i="1" style="--i:1"><div class="plate-face">
           <span class="plate-label mono">02 scan</span>
-          <svg viewBox="0 0 300 200"><g font-family="monospace" font-size="10"><g transform="translate(36 38)"><rect width="228" height="20" rx="5" fill="#f2555a" opacity=".14"/><text x="10" y="14" fill="#e6e8ee">minimist</text><text x="218" y="14" text-anchor="end" fill="#f2555a">critical</text></g><g transform="translate(36 64)"><rect width="228" height="20" rx="5" fill="#f2555a" opacity=".1"/><text x="10" y="14" fill="#e6e8ee">axios</text><text x="218" y="14" text-anchor="end" fill="#f2555a">24 advisories</text></g><g transform="translate(36 90)"><rect width="228" height="20" rx="5" fill="#171b24"/><text x="10" y="14" fill="#e6e8ee">uuid</text><text x="218" y="14" text-anchor="end" fill="#f5a524">major</text></g><g transform="translate(36 116)"><rect width="228" height="20" rx="5" fill="#171b24"/><text x="10" y="14" fill="#e6e8ee">commander</text><text x="218" y="14" text-anchor="end" fill="#f5a524">major</text></g><g transform="translate(36 142)"><rect width="228" height="20" rx="5" fill="#171b24"/><text x="10" y="14" fill="#8a91a3">+ 6 more</text></g></g></svg>
+          <svg viewBox="0 0 300 200"><g font-family="monospace" font-size="10"><g transform="translate(36 38)"><rect width="228" height="20" rx="5" fill="#171b24"/><text x="10" y="14" fill="#e6e8ee">content-disposition</text><text x="218" y="14" text-anchor="end" fill="#f5a524">major</text></g><g transform="translate(36 64)"><rect width="228" height="20" rx="5" fill="#171b24"/><text x="10" y="14" fill="#e6e8ee">content-type</text><text x="218" y="14" text-anchor="end" fill="#f5a524">major</text></g><g transform="translate(36 90)"><rect width="228" height="20" rx="5" fill="#171b24"/><text x="10" y="14" fill="#e6e8ee">statuses</text><text x="218" y="14" text-anchor="end" fill="#f5a524">major</text></g><g transform="translate(36 116)"><rect width="228" height="20" rx="5" fill="#171b24"/><text x="10" y="14" fill="#e6e8ee">type-is</text><text x="218" y="14" text-anchor="end" fill="#f5a524">major</text></g><g transform="translate(36 142)"><rect width="228" height="20" rx="5" fill="#171b24"/><text x="10" y="14" fill="#8a91a3">+ 5 more</text></g></g></svg>
         </div></div>
         <!-- plate 1: baseline -->
         <div class="plate" data-i="0" style="--i:0"><div class="plate-face">
@@ -158,16 +158,15 @@
         <a class="btn" href="dashboard.html?run=koa"><span class="play">&#9654;</span>Replay the koa run</a>
       </article>
       <article class="rcard demo">
-        <header><span class="mono">demo/acme-ledger</span><span class="tag">purpose-built demo</span></header>
-        <div class="big"><span class="extrude" data-text="10/10">10/10</span><small>upgrades landed, 7/7 tests on the merged branch</small></div>
+        <header><span class="mono">Fireworks Nexus</span><span class="tag">model: "auto", same koa run</span></header>
+        <div class="big"><span class="extrude" data-text="302">302</span><small>model calls, every one routed by Nexus</small></div>
         <dl class="mini">
-          <div><dt>Upgrades</dt><dd>10 <small>(8 major)</small></dd></div>
-          <div><dt>Advisories</dt><dd class="r">37</dd></div>
-          <div><dt>Fixed by agents</dt><dd>5</dd></div>
-          <div><dt>Needs a human</dt><dd>0</dd></div>
-          <div><dt>Wall time</dt><dd>33.0s</dd></div>
+          <div><dt>deepseek-v4p1-flash</dt><dd>297</dd></div>
+          <div><dt>glm-5p3</dt><dd>5</dd></div>
+          <div><dt>Tokens</dt><dd>3.35M</dd></div>
+          <div><dt>Zero-call upgrades</dt><dd class="g">2</dd></div>
         </dl>
-        <a class="btn" href="dashboard.html?run=demo"><span class="play">&#9654;</span>Replay the demo run</a>
+        <a class="btn" href="https://github.com/ezekiel6262/upgradeswarm/blob/main/docs/runs/koa.REPORT.md">Read the full report</a>
       </article>
     </div>
 
@@ -176,7 +175,7 @@
       <blockquote><p>"&hellip;that fixes the API break and 644/645 tests pass. The one remaining failure &hellip; asserts <code>req.charset === ''</code> for <code>'application/json; application/text; charset=utf-8'</code>. 2.x threw on that malformed header, but 3.x accepts it&hellip; That is a dependency behaviour change&hellip;"</p></blockquote>
       <figcaption>The agent was one test away from green, and it didn't rewrite the test. On koa, UpgradeSwarm landed what it could prove and stopped where a new major version changes behaviour, leaving a note instead of guessing. That restraint is the point.</figcaption>
     </figure>
-    <p class="footnote">Both runs are recordings made on <b>Fireworks Nexus</b> with <code>model: "auto"</code>. Full reports: <a href="https://github.com/ezekiel6262/upgradeswarm/blob/main/docs/runs/koa.REPORT.md">koa</a>, <a href="https://github.com/ezekiel6262/upgradeswarm/blob/main/docs/runs/demo.REPORT.md">demo</a>.</p>
+    <p class="footnote">A recording of a real run on <a href="https://github.com/koajs/koa">koajs/koa</a> with its own test suite, on <b>Fireworks Nexus</b> with <code>model: "auto"</code>. Full report: <a href="https://github.com/ezekiel6262/upgradeswarm/blob/main/docs/runs/koa.REPORT.md">koa.REPORT.md</a>.</p>
   </div>
 </section>
 
@@ -187,22 +186,24 @@
     <h2 id="fix-title">One agent, one upgrade, <em>one honest diff.</em></h2>
     <div class="fix-grid">
       <div class="diff tilt">
-        <div class="diff-head mono"><span>src/ids.js</span><span><i class="g">+1</i> <i class="r">-1</i></span></div>
-        <pre class="mono"><span class="ln r">- </span><span class="del">const uuidv4 = require('uuid/v4');</span>
-<span class="ln g">+ </span><span class="add">const { v4: uuidv4 } = require('uuid');</span></pre>
-        <div class="diff-foot mono">uuid 3.4.0 &rarr; 14.0.3 &middot; fixed in 1 file +1/-1 &middot; merged &middot; 4.7s</div>
+        <div class="diff-head mono"><span>lib/response.js</span><span><i class="g">+3</i> <i class="r">-3</i></span></div>
+        <pre class="mono"><span class="ln r">- </span><span class="del">if (this.body == null || !statuses.empty[code]) return</span>
+<span class="ln g">+ </span><span class="add">if (this.body == null || !statuses.isEmpty(code)) return</span>
+<span class="ln r">- </span><span class="del">if (!statuses.redirect[this.status]) this.status = 302</span>
+<span class="ln g">+ </span><span class="add">if (!statuses.isRedirect(this.status)) this.status = 302</span></pre>
+        <div class="diff-foot mono">koa &middot; statuses 2.0.2 &rarr; 3.0.0 &middot; fixed in 3 files +5/-5 &middot; 645/645 tests</div>
       </div>
       <ol class="tool-steps mono" aria-label="The agent's real tool calls for this fix">
-        <li><span class="t">read_file</span><span class="d">src/ids.js</span></li>
-        <li><span class="t">read_file</span><span class="d">node_modules/uuid/package.json</span></li>
-        <li><span class="t">run_command</span><span class="d">node -e "console.log(Object.keys(require('uuid')))"</span></li>
-        <li><span class="t">read_file</span><span class="d">test/ledger.test.js</span></li>
-        <li><span class="t">edit_file</span><span class="d">src/ids.js</span></li>
-        <li class="ok"><span class="t">run_checks</span><span class="d">test &#10003;</span></li>
-        <li class="ok"><span class="t">finish</span><span class="d">"uuid v14 no longer exposes the uuid/v4 subpath"</span></li>
+        <li><span class="t">run_command</span><span class="d">cat node_modules/statuses/package.json</span></li>
+        <li><span class="t">run_command</span><span class="d">grep -rn "statuses" lib tests</span></li>
+        <li><span class="t">run_command</span><span class="d">cat node_modules/statuses/dist/index.d.ts</span></li>
+        <li><span class="t">read_file</span><span class="d">tests/unit/response/status.test.js</span></li>
+        <li><span class="t">edit_file</span><span class="d">lib/response.js, lib/application.js</span></li>
+        <li class="ok"><span class="t">run_checks</span><span class="d">build &#10003; test &#10003;</span></li>
+        <li class="ok"><span class="t">finish</span><span class="d">"statuses 3.0.0 replaced the empty/redirect lookup maps with isEmpty(code)/isRedirect(code)"</span></li>
       </ol>
     </div>
-    <p class="footnote fix-note">Real tool calls from the recorded Nexus demo run (some shortened). Nexus Auto routed all 6 model calls to deepseek-v4p1-flash (ultrafast), each under 1.2&nbsp;s. Full toolset: <code>read_file</code> <code>search</code> <code>list_files</code> <code>edit_file</code> <code>write_file</code> <code>delete_file</code> <code>run_command</code> <code>run_checks</code> <code>finish</code> <code>give_up</code>.</p>
+    <p class="footnote fix-note">Real tool calls from the recorded koa run, shortened from 28. Nexus Auto routed all 17 model calls to deepseek-v4p1-flash. The agent also updated one line of test <em>setup</em> (a custom status code is now registered through <code>statuses.message</code>) without changing any assertion, and the report lists that edit for review. Full toolset: <code>read_file</code> <code>search</code> <code>list_files</code> <code>edit_file</code> <code>write_file</code> <code>delete_file</code> <code>run_command</code> <code>run_checks</code> <code>finish</code> <code>give_up</code>.</p>
   </div>
 </section>
 
@@ -234,7 +235,7 @@
         <ul>
           <li><b>Nexus Auto</b> (<code>model: "auto"</code>) picks the model for every step, so UpgradeSwarm never hard-codes one. In our runs it chose a fast open-weight model for almost every call.</li>
           <li>A failed fix gets <b>one more attempt</b>, carrying the first attempt's notes. Pin an <b>escalation ladder</b> (<code>USWARM_MODELS=small,strong</code>) to send that retry to a stronger model.</li>
-          <li><b>Speed is the product.</b> With ultra-fast open models, the 10-upgrade demo backlog cleared in 33&nbsp;seconds.</li>
+          <li><b>Speed is the product.</b> With ultra-fast open models, nine koa upgrades were attempted in parallel and the whole run, tests included, took 5&nbsp;minutes&nbsp;28&nbsp;seconds.</li>
           <li>The dashboard shows <b>live model routing</b>: which model each agent was routed to, and the calls and tokens per model.</li>
         </ul>
       </div>
@@ -275,7 +276,7 @@
             <text x="466" y="324" text-anchor="middle" font-size="10" fill="#8a91a3">when routed</text>
           </g>
         </svg>
-        <p class="footnote">In the demo run, 5 upgrades needed no model call at all, and Nexus Auto routed all 42 calls to deepseek-v4p1-flash (ultrafast). On koa it routed 297 calls there and 5 to glm-5p3. Every upgrade that landed did so on its first attempt; the four koa upgrades that needed a human failed two attempts each.</p>
+        <p class="footnote">On koa, 2 upgrades needed no model call at all. Nexus Auto routed 297 of the other 302 calls to deepseek-v4p1-flash (ultrafast) and 5 to glm-5p3. Every upgrade that landed did so on its first attempt; the four that needed a human failed two attempts each.</p>
       </div>
     </div>
   </div>
@@ -318,12 +319,12 @@ node dist/cli.js run ../your-service --ui --pr</pre>
     <p class="footnote">Zero runtime dependencies. TypeScript, Node.js 22.12+. Supports npm today; pnpm/yarn, Python and Go are on the roadmap. MIT licensed.</p>
 
     <div class="terminal">
-<pre class="mono"><span class="v">&#9670; UpgradeSwarm</span>  10 upgrades &middot; 37 security advisories &middot; 4 parallel workers
-  axios        0.21.1 &rarr; 1.22.0   <span class="g">&#10003; clean</span>      <span class="r">24 advisories</span>
-  uuid         3.4.0 &rarr; 14.0.3    <span class="g">&#10003; fixed</span>      require('uuid/v4') &rarr; require('uuid').v4
-  commander    2.20 &rarr; 15.1       <span class="g">&#10003; fixed</span>      program.port &rarr; program.opts()
-  chalk        4.1.2 &rarr; 6.0.1     <span class="g">&#10003; fixed</span>      require('chalk') &rarr; require('chalk').default
-  <span class="v">MERGE</span>        10 upgrades re-verified together &rarr; 33.0s</pre>
+<pre class="mono"><span class="v">&#9670; UpgradeSwarm</span>  koajs/koa &middot; 9 upgrades &middot; 4 parallel workers
+  koa-compose  4.1.0 &rarr; 4.3.1    <span class="g">&#10003; clean</span>
+  statuses     2.0.2 &rarr; 3.0.0    <span class="g">&#10003; fixed</span>      statuses.empty[code] &rarr; statuses.isEmpty(code)
+  vary         1.1.2 &rarr; 2.0.0    <span class="g">&#10003; fixed</span>      require('vary') &rarr; { vary }
+  content-type 1.0.5 &rarr; 3.1.1    <span class="a">! needs a human</span>   644/645: the new version accepts a header 1.x rejected
+  <span class="v">MERGE</span>        5 upgrades re-verified together &rarr; 645/645 tests</pre>
     </div>
   </div>
 </section>

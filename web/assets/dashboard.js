@@ -3,7 +3,7 @@
   const { createState, applyEvent, Player, parseJsonl, shortModel, fmtMs, fmtTokens } = window.USCore;
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const RUNS = ['koa', 'demo'];
+  const RUNS = ['koa'];
   const SPEEDS = [1, 3, 8, 20];
   const REPO = 'https://github.com/ezekiel6262/upgradeswarm';
   const RAW = 'https://raw.githubusercontent.com/ezekiel6262/upgradeswarm/main/docs/runs/';

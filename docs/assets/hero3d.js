@@ -39,9 +39,9 @@ const prHalo = new THREE.Mesh(new THREE.SphereGeometry(1.5, 24, 24), new THREE.M
 pr.add(ring, ring2, prCore, prHalo);
 world.add(pr);
 
-// ---- lanes (10 upgrades, the demo run's shape: 5 clean, 4 fixed, 1 escalated)
-// kind: 0 clean, 1 fixed, 2 escalated
-const KINDS = [0, 1, 0, 1, 0, 1, 0, 2, 0, 1];
+// ---- lanes (9 upgrades, the koa run's shape: 2 clean, 3 fixed, 4 handed to a human)
+// kind: 0 clean, 1 fixed, 2 needs a human
+const KINDS = [2, 1, 0, 2, 1, 2, 0, 1, 2];
 const N = KINDS.length;
 const lanes = KINDS.map((kind, k) => {
   const y = (k - (N - 1) / 2) * 0.62;
@@ -96,7 +96,7 @@ const CYCLE = 10; // seconds
 const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const BLUE = new THREE.Color(C.blue), GREEN = new THREE.Color(C.green);
-const MID = [GREEN, new THREE.Color(C.amber), new THREE.Color(C.violet)];
+const MID = [GREEN, new THREE.Color(C.amber), new THREE.Color(C.red)];
 
 // Returns {u (0..1 along curve), color, wobble} for a lane at cycle time s (0..1)
 function laneState(L, s) {
@@ -110,10 +110,10 @@ function laneState(L, s) {
     const h = L.h, u = t < .3 ? ease(t / .3) * h : t < .7 ? h : h + ease((t - .7) / .3) * (1 - h);
     return { u, color: t < .22 ? C.blue : t < .66 ? C.amber : C.green, wobble: t > .3 && t < .7 ? 1 : 0 };
   }
-  // escalated: amber, then a violet "stronger model" flash, then green
-  const h = L.h, u = t < .3 ? ease(t / .3) * h : t < .84 ? h : h + ease((t - .84) / .16) * (1 - h);
-  const color = t < .22 ? C.blue : t < .58 ? C.amber : t < .66 ? C.violet : t < .8 ? C.amber : C.green;
-  return { u, color, wobble: t > .3 && t < .84 ? 1.6 : 0 };
+  // needs a human: the agent works on it, then stops short of the PR with a handoff note
+  const h = L.h, u = t < .3 ? ease(t / .3) * h : h;
+  const color = t < .22 ? C.blue : t < .7 ? C.amber : C.red;
+  return { u, color, wobble: t > .3 && t < .7 ? 1.2 : 0 };
 }
 
 let mx = 0, my = 0, tx = 0, ty = 0, scrollK = 0;
